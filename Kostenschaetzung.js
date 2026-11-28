@@ -6,6 +6,8 @@ const sources = {
   crb: ['CRB · eBKP-H (SN 506 511)', 'https://www.crb.ch/de/normen-standards/baukostenplane/baukostenplan-hochbau-ebkp-h'],
   kitchen: ['HMA Interior · Küchenbau in Graubünden, Anbieter-Richtwert', 'https://hma-interior.ch/regionen/graubuenden'],
   regionalLabour: ['Elementum Group Chur · Regieansatz Ausbau 2026', 'https://elementum-group.ch/wp-content/uploads/2026/04/EG_AGB_2026-1.pdf'],
+  partitions: ['Emanuel Gruppe · Richtwerte Trennwandabbruch', 'https://emanuel-gruppe.ch/abbruch-und-baustellenvorbereitung/trennwandabbruch/'],
+  drywall: ['BauStern · Richtwerte Trockenbau', 'https://www.baustern.ch/trockenbau-zuerich'],
   parquetInstall: ['HORNBACH Schweiz · Verlegepreise für Parkett', 'https://cdn.hornbach.ch/cmsm/ch/de-ch/parkett.pdf'],
   parquetMaterial: ['HORNBACH Schweiz · Produktpreise für Eichenparkett', 'https://www.hornbach.ch/de/c/bodenbelaege-fliesen/parkett/S5637/'],
   bathBuild: ['Bodin Bau · Vergleichspreise für Badumbau nach Gewerk', 'https://www.bodin-bau.swiss/ratgeber/badumbau-kosten/'],
@@ -58,9 +60,21 @@ const surfaces = {
 
 const rows = [
   rate('k-demo','kitchen','Rückbau und Entsorgung Küche',1,'Pausch.',{standard:product('Küche demontieren',750,1150)},'regionalLabour'),
-  rate('k-wall','kitchen','Küche öffnen und alte Türöffnung schliessen',1,'Pausch.',{
-    standard:product('Nichttragende Trennwand und Türverschluss',2400,3600)
-  },'regionalLabour','Ansatz für Schutz, Rückbau, Entsorgung, Verschluss der früheren Küchentür und lokale Anschlussarbeiten. Tragwerk und Schadstoffe bleiben separat. Flächenanstrich unter Malerarbeiten.'),
+  rate('k-wall','kitchen','Küchenwand abbrechen und Türarbeiten',1,'Pausch.',{
+    standard:product('Küchenwand ganz abbrechen, alte Küchentür schliessen · Stubentür bleibt',2400,4200),
+    standardLight:product('Ganze Küchenwand aus Leichtbau entfernen und alte Küchentür schliessen',2400,3200),
+    standardSolid:product('Ganze nichttragende massive Küchenwand entfernen und alte Küchentür schliessen',3100,4200),
+    shifted:product('Küchenwand ganz abbrechen, alte Küchentür schliessen · Stubentür versetzen',4200,6900),
+    shiftedLight:product('Leichtbau rückbauen, neue Flurwand und Tür einbauen',4200,5500),
+    shiftedSolid:product('Nichttragende massive Wand rückbauen, neue Flurwand und Tür einbauen',5300,6900)
+  },'partitions','Die im Obergeschossplan von 1999 markierte Wand zwischen Küche und Wohnen wird in allen Umbauvarianten vollständig entfernt. Bei den verschobenen Varianten wird zusätzlich die Stubentür in die neue Flurwand verlegt. Pauschalen enthalten Schutz, Entsorgung, neue Wand bzw. Türverschluss und lokale Anschlüsse an Boden, Wand und Decke. Der Flächenanstrich wird separat gerechnet. Tragwerk, Leitungsumlegung und Schadstoffsanierung sind separat.'),
+  rate('k-wall-assessment','kitchen','Tragwerk und Wandaufbau vor Rückbau abklären',1,'Pausch.',{
+    standard:product('Begehung und Beurteilung, Ansatz',650,1400)
+  },'regionalLabour','Separater Richtwert für die Abklärung. Eine tragende Konstruktion erfordert eine eigene Planung und Offerte.'),
+  rate('k-wall-wiring','kitchen','Leitungen im Wandbereich umlegen',1,'Pausch.',{
+    electric:product('Lokale Elektro-Umlegung',450,950),
+    multiple:product('Elektro plus weitere Leitungen, provisorischer Ansatz',1250,2800)
+  },'regionalLabour','Nur Leitungen im Bereich der Wandänderung. Geräteanschlüsse und Wasseranschlüsse sind separat aufgeführt.'),
   rate('k-cabinets','kitchen','Küchenmöbel, Fronten, Beschläge und Montage',1,'Pausch.',{
     standard:product('Systemküche, zwei Zeilen',8000,10500),
     bespoke:product('Schreinerküche nach Mass',13500,17900)
@@ -132,7 +146,7 @@ const rows = [
     clear:product('Klarglas',650,1600),reeded:product('Riffelglas · ESG nach Mass',1100,2450)
   },'labour','Riffelglas als Zuschlagsschätzung für Strukturglas nach Mass.'),
   rate('b-tap','bath','Duscharmatur und Brause',1,'Set',{standard:product('Standard',350,650),premium:product('Thermostat und Regendusche',650,1700)},'bath'),
-  rate('b-wc','bath','WC mit Spülkasten / Betätigungsplatte',1,'Set',{standard:product('Wand-WC, Standard',950,1450),premium:product('Gehoben',1250,2350)},'bath'),
+  rate('b-wc','bath','WC mit Spülkasten / Betätigungsplatte',1,'Set',{standard:product('Wand-WC, Standard',950,1450),seat:product('WC-Sitz mit Deckel und Montage',130,300),premium:product('Gehoben',1250,2350)},'bath'),
   rate('b-basin','bath','Lavabo, Ablauf und Armatur',1,'Set',{standard:product('Keramik mit Standardarmatur',600,950),premium:product('Gehoben',900,2100)},'bath'),
   rate('b-cabinet','bath','Kleiner Waschtischunterschrank',1,'Stk.',{standard:product('Standard 60 cm',480,800),bespoke:product('Massanfertigung',950,2200)},'bath'),
   rate('b-mirror','bath','Spiegel und Badzubehör',1,'Set',{standard:product('Spiegel, Halter, Kleinmaterial',280,500),lit:product('LED-Spiegel und Zubehör',480,800)},'bath'),
@@ -256,9 +270,19 @@ function inventoryQuantities(config){
 
 let configuration=modelConfiguration();
 let furnitureQuantities=inventoryQuantities(configuration);
+const kitchenPlans={
+  current:{wall:'standard',top:4.36,floor:7.43},
+  alternate:{wall:'shifted',top:4.36,floor:8.01},
+  'l-kitchen':{wall:'standard',top:4.17,floor:7.43,wallHob:true},
+  'window-l':{wall:'shifted',top:3.53,floor:5.85,wallHob:true}
+};
+function budgetPlan(){
+  const key=queryAnswers().budgetPlan??configuration.selections.floorPlan;
+  return kitchenPlans[Object.hasOwn(kitchenPlans,key)?key:'current'];
+}
 function modelVariant(row){
   const s=configuration.selections;
-  const cooking=cookingPriceOptions[s.cookingSetup??'integrated'];
+  const cooking=cookingPriceOptions[budgetPlan().wallHob?'ceramicWall':s.cookingSetup??'integrated'];
   return {
     'k-hob':cooking?.hob,'k-hood':cooking?.hood,
     'k-top':s.worktop,'k-floor':s.floor,'b-floor':s['bath-tile'],
@@ -277,6 +301,10 @@ const scopeOptions={unknown:'Noch offen',retain:'Bestand behalten',renew:'Erneue
 const connectionOptions={unknown:'Noch offen',retain:'Am gleichen Ort',move:'Versetzen'};
 const questions=[
   ['kitchen','Küche insgesamt',{unknown:'Noch offen',retain:'Kein Küchenumbau',renew:'Küche umbauen'}],
+  ['budgetPlan','Grundriss für die Schätzung',{unknown:'Aus 3D-Konfigurator übernehmen',current:'Halbinsel · Küchenwand öffnen',alternate:'Verschobene Tür und Insel','l-kitchen':'L-Küche ohne Insel','window-l':'Verschobene Tür und L-Küche am Fenster'}],
+  ['wallScope','Stubentür',{unknown:'Gemäss gewähltem Grundriss',standard:'An der bisherigen Position lassen',shifted:'In die neue Flurwand versetzen'}],
+  ['wallBuild','Abzubrechende Wand',{unknown:'Aufbau oder Tragfunktion noch offen',light:'Nichttragender Leichtbau bestätigt',solid:'Nichttragendes Mauerwerk bestätigt',structural:'Tragender Eingriff nötig · separate Offerte'}],
+  ['wallWiring','Leitungen im Bereich der Wand',{unknown:'Noch offen · separat abklären',none:'Keine Umlegung nötig',electric:'Nur Stromleitungen umlegen',multiple:'Mehrere Leitungen umlegen'}],
   ['cabinets','Küchenmöbel',{...scopeOptions,system:'Neue Systemküche',bespoke:'Schreinerküche nach Mass'}],
   ['appliances','Küchengeräte',{unknown:'Einzeln festlegen',retain:'Alle bestehenden Geräte behalten',standard:'Alle neu · Standard',premium:'Alle neu · Premium'}],
   ['top','Küchenarbeitsplatte',scopeOptions],
@@ -287,6 +315,9 @@ const questions=[
   ['bathFloor','Badboden ausserhalb der Dusche',{...scopeOptions,coat:'Geeigneten Bestand beschichten'}],
   ['bathWalls','Badseitenwände',{...scopeOptions,coat:'Bestandsplättli übermalen'}],
   ['fixtures','WC, Lavabo und Unterschrank',scopeOptions],
+  ['wc','WC',{...scopeOptions,seat:'Nur Sitz und Deckel ersetzen'}],
+  ['basin','Lavabo und Armatur',scopeOptions],
+  ['vanity','Lavabomöbel',scopeOptions],
   ['bathShower','Duschplatz, Glas und Armatur',{...scopeOptions,tray:'Neue flache Duschwanne'}],
   ['looseFurniture','Lose Möbel',{unknown:'Einzeln in der Schätzung festlegen',retain:'Alle vorhandenen Möbel behalten',renew:'Möbel gemäss Modell neu anschaffen'}],
   ['parquet','Parkett',{...scopeOptions,sand:'Bestand schleifen und versiegeln'}],
@@ -307,6 +338,14 @@ function calculateQuestionnaire(){
     if(answers[key]==='renew')set(id,{active:true});
     if(answers[key]==='coat'||answers[key]==='sand')set(id,{variant:option});
   };
+  const plan=budgetPlan();
+  const wall=['standard','shifted'].includes(answers.wallScope)?answers.wallScope:plan.wall;
+  const materialSuffix={light:'Light',solid:'Solid'}[answers.wallBuild]??'';
+  set('k-wall',{active:true,variant:wall+materialSuffix});
+  set('k-wall-assessment',{active:!['light','solid'].includes(answers.wallBuild)});
+  set('k-wall-wiring',{active:['electric','multiple'].includes(answers.wallWiring),variant:answers.wallWiring});
+  set('k-top',{quantity:plan.top});
+  set('k-floor',{quantity:plan.floor});
   scope('top','k-top');
   scope('kitchenFloor','k-floor');
   scope('bathWalls','b-walls','coated');
@@ -328,6 +367,8 @@ function calculateQuestionnaire(){
   if(answers.bathWater==='retain'||answers.bathWater==='move')
     set('b-water',{variant:answers.bathWater==='retain'?'partial':'move'});
   if(answers.fixtures==='retain')for(const id of ['b-wc','b-basin','b-cabinet'])set(id,{active:false});
+  for(const [key,id] of [['wc','b-wc'],['basin','b-basin'],['vanity','b-cabinet']])scope(key,id);
+  if(answers.wc==='seat')set('b-wc',{active:true,variant:'seat'});
   if(answers.bathShower==='tray')set('b-shower',{variant:'tray'});
   if(answers.bathShower==='retain')for(const id of ['b-shower','b-glass','b-tap'])set(id,{active:false});
   for(const [name,id] of [['paintArea','i-paint'],['spotCount','e-spots'],['builtinsCount','i-builtins']]){
@@ -336,7 +377,7 @@ function calculateQuestionnaire(){
     if(name==='spotCount'&&answers[name]===0)set('e-controls',{active:false});
   }
   for(const row of rows){
-    if(['kitchen','bath'].includes(row.category)&&answers[row.category]==='retain')set(row.id,{active:false});
+    if(['kitchen','bath'].includes(row.category)&&!row.id.startsWith('k-wall')&&answers[row.category]==='retain')set(row.id,{active:false});
     if(row.category==='furniture'&&answers.looseFurniture==='retain')set(row.id,{active:false});
   }
   if(answers.paintScope==='all'&&estimateModel){
@@ -358,7 +399,7 @@ function rowSettings(row){
   if(!row.variants)return {active:row.active, quantity:validNumber(row.quantity), unit:row.unit, low:validNumber(row.low), high:validNumber(row.high),quote:row.quote};
   const stored=record(row);
   const suggested=modelVariant(row), answer=questionnaireEffects.get(row.id);
-  const quotedVariant=answer&&Object.keys(stored.prices??{}).find(id=>stored.prices[id].quote!=null);
+  const quotedVariant=answer&&row.id!=='k-wall'&&Object.keys(stored.prices??{}).find(id=>stored.prices[id].quote!=null);
   const variant=[stored.variant,quotedVariant,answer?.variant,suggested].find(key=>Object.hasOwn(row.variants,key))??Object.keys(row.variants)[0];
   const reference=row.variants[variant], overrides=stored.prices?.[variant];
   const defaultQuantity=row.category==='furniture'?(furnitureQuantities[row.id]??0):row.quantity;
@@ -635,6 +676,11 @@ function updatePaintQuestion(){
   manualPaint.disabled=paintScope.value==='all';
   manualPaint.closest('label').hidden=manualPaint.disabled;
   const area=questionnaireEffects.get('i-paint');
+  const answers=queryAnswers();
+  $('wall-budget-note').hidden=false;
+  $('wall-budget-note').textContent=answers.wallBuild==='structural'
+    ?'Tragender Eingriff: Im Total stehen die Abklärung und der Grundansatz. Träger, Abstützung und statische Ausführung fehlen bis zur separaten Offerte.'
+    :'Die Wand zwischen Küche und Wohnen wird in allen Varianten abgebrochen. Die Position der Stubentür bestimmt den zusätzlichen Aufwand. Der Richtwert setzt einen nichttragenden Rückbau voraus. Falls Tragfunktion oder Leitungen offen sind, bleibt dafür ein eigener Klärungspunkt.';
   $('paint-model-area').hidden=paintScope.value!=='all';
   $('paint-model-area').textContent=area?.fromModel
     ?'Malerfläche aus dem Modell: '+nf.format(area.quantity)+' m²'
