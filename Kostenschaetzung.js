@@ -25,6 +25,13 @@ const sources = {
   pax: ['IKEA Schweiz · PAX / FORSAND 100 cm', 'https://www.ikea.com/ch/de/p/pax-forsand-kleiderschrank-weiss-weiss-s79503017/'],
   bed: ['IKEA Schweiz · Bettgestell TARVA mit Lattenrost', 'https://www.ikea.com/ch/de/p/tarva-bettgestell-kiefer-luroey-s69002426/'],
   lino: ['Forbo · Marmoleum-Oberflächen', 'https://www.forbo.com/flooring/en-us/commercial-products/marmoleum/marmoleum-solid/bcl6wy'],
+  energySplit: ['I.ON · Richtpreise für Splitgeräte inkl. Montage', 'https://www.ion-e.ch/de/leistungen/klimaanlage'],
+  energyPump: ['EnergieSchweiz · Investitionskosten für Wärmepumpen', 'https://www.energieschweiz.ch/wohnen/heizungssysteme/waermepumpen/'],
+  energyWood: ['EnergieSchweiz · Kostenbeispiel Holzheizung', 'https://www.energieschweiz.ch/modernisieren/heizen-mit-holz/'],
+  energyDistribution: ['Stadt Baden · Kostenbeispiele für Elektroheizungsersatz', 'https://www.baden.ch/public/upload/assets/264978/2501931_Faktenblatt_Elektroheizung.pdf'],
+  energyRules: ['Graubünden · Energieverordnung', 'https://www.gr-lex.gr.ch/data/820.210'],
+  energyFunding: ['Graubünden · Förderung der erstmaligen Wärmeverteilung', 'https://www.gr.ch/DE/institutionen/verwaltung/diem/aev/dokumenteee/leitfadenbedingungenerstinstallationwaermeverteilung.pdf'],
+  energyNetwork: ['Gemeinde Vaz/Obervaz · Wärmeverbund Lenzerheide', 'https://www.vazobervaz.ch/gemeinde/werke/waerme/'],
   energy: ['EnergieSchweiz · Kostenvergleich für den Heizungsersatz', 'https://www.energieschweiz.ch/modernisieren/heizkostenrechner/']
 };
 
@@ -34,10 +41,11 @@ const categories = [
   ['interior', 'Parkett, Malerarbeiten und Einbauten'],
   ['electric', 'Elektro und Deckenbeleuchtung'],
   ['furniture', 'Lose Möbel'],
+  ['heizung', 'Heizung'],
   ['extras', 'Zusatzkosten']
 ];
 
-const product = (label, low, high) => ({label, low, high});
+const product = (label, low, high, priceTier) => ({label, low, high, priceTier});
 const rate = (id, category, name, quantity, unit, variants, reference, note = '') =>
   ({id, category, name, quantity, unit, variants, reference, note});
 const retain = product('Bestand behalten', 0, 0);
@@ -204,8 +212,22 @@ rows.push(rate('access','extras','Erschwerte Anfahrt, Etappierung oder Materialt
 rows.push(rate('subfloor','extras','Altbelag entfernen oder Untergrund zusätzlich ausgleichen',30,'m²',{
   standard:product('Mehrarbeit bei schlechtem Untergrund',30,55)
 },'parquetInstall','Optional. Menge nach Besichtigung einsetzen. Nur zusätzliche Arbeiten am Boden ausserhalb der separat kalkulierten Küche und des Bads.'));
-rows.push(rate('heating','extras','Alte Elektroheizung ersetzen',1,'Pausch.',
-  {pending:product('Offerte nach Abklärung eintragen',0,0)},'energy','Der Platzhalter ist deaktiviert. Wärmeerzeuger und Wärmeverteilung separat prüfen.'));
+const heatingOptions={
+  multi3:product('Wohnung · Luft/Luft Multi-Split mit 3 Innengeräten',10500,14000,2),
+  multi4:product('Wohnung · Luft/Luft Multi-Split mit 4 Innengeräten',14000,16000,2),
+  mono:product('Teilfläche · Luft/Luft für einen Raum',4500,6000,1),
+  airWater:product('Ganzes Haus · Luft/Wasser-Wärmepumpe mit Speicher',45000,60000,3),
+  pellets:product('Ganzes Haus · Pellet-Zentralheizung',35000,50000,3),
+  network:product('Ganzes Haus · Fernwärme, Anschluss abklären und Offerte eintragen',0,0),
+  pending:product('Offerte nach Abklärung eintragen',0,0)
+};
+const sharedHeating=new Set(['airWater','pellets','network']);
+rows.push(rate('heating','heizung','Bestehende Elektroheizung ersetzen',1,'Anteil',heatingOptions,'energy',
+  'Bei Anlagen fürs ganze Haus entspricht die Menge 1 dem Gesamtpreis, 0,5 einem Anteil von 50 %. Die Richtpreise gelten vor Förderung und ohne Betriebskosten. Splitpreise gelten für übliche Montage ohne Brauchwarmwasser. Multi-Split auf Heizleistung bei Frost, Schlafzimmer bei geschlossenen Türen, Bad, Schall und Platz für das Aussengerät prüfen. Hauswerte sind Orientierungswerte für ein kleines Gebäude. Pellet braucht Lager, Lieferung und Kamin. Fernwärme für Muldain ist unbestätigt, bei Auswahl wird erst nach Eingabe einer Offerte ein Anschlussbetrag gerechnet.'));
+rows.push(rate('heating-distribution','heizung','Wassergeführte Wärmeverteilung neu einbauen',1,'Anteil',{
+  radiator:product('Ganzes Haus · Leitungen und Heizkörper',20000,40000),
+  floor:product('Ganzes Haus · Leitungen und Fussbodenheizung',35000,65000)
+},'energyDistribution','Projektannahme für die erstmalige Verteilung im Haus. Wenn in der Gesamtofferte enthalten, diese Position abwählen. Bei Bodenheizung den Bodenaufbau und Überschneidungen mit der Bodensanierung prüfen.'));
 
 const defaults = JSON.parse(document.querySelector('#estimate-defaults').textContent);
 const saveKey = 'fw-kostenschaetzung-v1';
@@ -220,6 +242,33 @@ const state = read(localStorage,saveKey,initialState);
 state.rows ??= {};
 state.custom = Array.isArray(state.custom) ? state.custom : [];
 state.bundles = Array.isArray(state.bundles) ? state.bundles : [];
+// Transfer previously saved heating answers into the editable cost rows once.
+function migrateHeatingAnswers(){
+  const answers=state.questionnaire;
+  if(!answers||!['heatingSystem','heatingDistribution','heatingShare'].some(key=>Object.hasOwn(answers,key)))return;
+  const system=state.rows.heating??={};
+  const variant=system.variant??answers.heatingSystem;
+  if(Object.hasOwn(heatingOptions,variant)){
+    const shared=sharedHeating.has(variant);
+    const include=answers.heatingSystem!=null&&answers.heatingSystem!=='retain';
+    const share=shared?Math.min(100,answers.heatingShare??100)/100:1;
+    system.variant??=variant;
+    system.quantity??=share;
+    system.active??=system.prices?.[variant]?.quote!=null||include;
+    if(shared&&system.active&&answers.heatingDistribution!=='existing'){
+      const distribution=state.rows['heating-distribution']??={};
+      distribution.variant??=answers.heatingDistribution??'radiator';
+      distribution.quantity??=share;
+      distribution.active??=true;
+    }
+  }else if(answers.heatingSystem==='retain'){
+    system.active??=false;
+  }
+  delete answers.heatingSystem;
+  delete answers.heatingDistribution;
+  delete answers.heatingShare;
+}
+migrateHeatingAnswers();
 const layoutDeviceLabels={
   'k-hob':{ceramic:'Glaskeramik · für 55-cm-SMS-Modul',bora:'BORA S Pure mit Abzug',vzug:'V-ZUG CombiCookTop I804 mit Abzug'},
   'k-hood':{wall:'Umluft-Einbauhaube im Oberschrank',island:'Hängende Umluft-Inselhaube',integrated:'Im Kochfeld enthalten'}
@@ -399,11 +448,11 @@ function rowSettings(row){
   if(!row.variants)return {active:row.active, quantity:validNumber(row.quantity), unit:row.unit, low:validNumber(row.low), high:validNumber(row.high),quote:row.quote};
   const stored=record(row);
   const suggested=modelVariant(row), answer=questionnaireEffects.get(row.id);
-  const quotedVariant=answer&&row.id!=='k-wall'&&Object.keys(stored.prices??{}).find(id=>stored.prices[id].quote!=null);
+  const quotedVariant=answer&&!['k-wall','heating','heating-distribution'].includes(row.id)&&Object.keys(stored.prices??{}).find(id=>stored.prices[id].quote!=null);
   const variant=[stored.variant,quotedVariant,answer?.variant,suggested].find(key=>Object.hasOwn(row.variants,key))??Object.keys(row.variants)[0];
   const reference=row.variants[variant], overrides=stored.prices?.[variant];
   const defaultQuantity=row.category==='furniture'?(furnitureQuantities[row.id]??0):row.quantity;
-  return {active:!coveredBy(row.id)&&(stored.active??(overrides?.quote!=null?true:answer?.active??!['heating','access','subfloor','tv','laptop'].includes(row.id))),quantity:validNumber(row.id==='i-parquet'?defaultQuantity:answer?.fromModel?answer.quantity:stored.quantity??answer?.quantity??defaultQuantity),
+  return {active:!coveredBy(row.id)&&(stored.active??(overrides?.quote!=null?true:answer?.active??!['heating','heating-distribution','access','subfloor','tv','laptop'].includes(row.id))),quantity:validNumber(row.id==='i-parquet'?defaultQuantity:answer?.fromModel?answer.quantity:stored.quantity??answer?.quantity??defaultQuantity),
     unit:row.unit, variant, low:validNumber(overrides?.low??reference.low),high:validNumber(overrides?.high??reference.high),quote:overrides?.quote};
 }
 
@@ -431,7 +480,7 @@ function calculateBudget(){
       else open=plus(open,values);
       if(values[1]>values[0])gaps.push({row,values,width:values[1]-values[0]});
     }
-    if(id!=='furniture'&&id!=='extras')planningBasis=plus(planningBasis,total);
+    if(!['furniture','heizung','extras'].includes(id))planningBasis=plus(planningBasis,total);
   }
   const sum=plus([quoteTotal,quoteTotal],open);
   const planning=factor(planningBasis,validNumber(state.planning)/100);
@@ -507,7 +556,9 @@ function makeRow(row){
   const settings=rowSettings(row);
   const stored=row.variants?record(row):row;
   const label=element('label');
-  const checked=input('checkbox',settings.active,row.name+' einrechnen',v=>stored.active=v);
+  const checked=input('checkbox',settings.active,row.name+' einrechnen',v=>{
+    stored.active=v;
+  });
   const bundle=coveredBy(row.id);
   checked.disabled=Boolean(bundle)||Boolean(row.covers);
   label.append(checked,' ');
@@ -529,7 +580,8 @@ function makeRow(row){
     option.setAttribute('aria-label',row.name+' Ausführung');
     for(const [id,item] of Object.entries(row.variants)){
       const tier=materialPriceGuide[row.id]?.[id]?.[0];
-      option.add(new Option(tier?item.label+'  '+'$'.repeat(tier):item.label,id));
+      const name=item.priceTier?'$'.repeat(item.priceTier)+' · '+item.label:item.label;
+      option.add(new Option(tier?name+'  '+'$'.repeat(tier):name,id));
     }
     option.value=settings.variant;
     option.onchange=()=>{
@@ -578,6 +630,7 @@ function render(){
   for(const [id,name] of categories){
     const details=element('details');
     details.className='category';
+    details.id=id;
     details.open=openSections.has(id);
     details.ontoggle=()=>{if(details.open)openSections.add(id);else openSections.delete(id);};
     const summary=element('summary');
@@ -653,7 +706,10 @@ bundleForm.onsubmit=event=>{
 };
 
 const questionFields=$('questionnaire-fields');
+const questionHeadings={kitchen:'Küche und Grundriss',bath:'Bad',looseFurniture:'Innenausbau und Möbel'};
 for(const [key,label,options] of questions){
+  const heading=questionHeadings[key];
+  if(heading)questionFields.append(element('h3',heading));
   const wrapper=element('label',label);
   const field=element(options?'select':'input');
   field.name=key;
@@ -709,6 +765,14 @@ $('questionnaire-reset').onclick=()=>{
   $('questionnaire-form').reset();
   applyQuestionnaire('Antworten zurückgesetzt. Manuelle Eingaben bleiben erhalten.');
 };
+for(const [id,name] of categories){
+  const link=element('a',name);
+  link.href='#'+id;
+  link.addEventListener('click',()=>{document.getElementById(id).open=true;});
+  $('cost-navigation').append(link);
+}
+$('heating-shortcut').addEventListener('click',()=>{$('heizung').open=true;});
+if(categories.some(([id])=>'#'+id===location.hash))openSections.add(location.hash.slice(1));
 
 for(const key of ['planning','reserve']){
   $(key).value=validNumber(state[key]);

@@ -30,10 +30,12 @@
 .question-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:.85rem;margin-top:12px}.question-grid label{display:grid;gap:4px}.question-grid select{width:100%}.question-grid [hidden]{display:none}
 #cost-gaps{margin:.55rem 0 0;padding-left:1.6rem}#cost-gaps li+li{margin-top:.36rem}#cost-gaps button{display:inline-flex;gap:.35rem .75rem;flex-wrap:wrap;text-align:left;align-items:baseline;padding:.35rem .65rem}#cost-gaps button small{white-space:nowrap}
 #bundle-dialog{max-width:min(95vw,580px);width:100%;max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:12px;color:inherit;padding:18px}#bundle-dialog::backdrop{background:#1d30275d}#bundle-form>label,#bundle-positions label{display:block;margin:.35rem 0}#bundle-form fieldset{border:1px solid var(--line);border-radius:7px;margin-top:12px}#bundle-positions{max-height:31dvh;overflow:auto}
+.question-grid h3{grid-column:1/-1;margin:.65rem 0 0;padding-top:.45rem;border-top:1px solid #d8e0d7}
+#cost-navigation{margin-bottom:.85rem}
 </style>
 <script type="application/json" id="estimate-defaults">{"wardrobeWidths":{"main":"100","second":"100","entry":"200"},"furniture":{"removed":["fold-entry","night-left"],"added":[["extra-96be8547-8041-4cfe-aef6-cf3bec682727","night-left"]]},"selections":{"floor":"slate","kitchen":"#b4c4d9","bath":"#a8bbc4","bathWalls":"#ffffff","bathWall":"#c0cfbb","sideboard":"#b7abc7","sofa":"#9baeba","builtins":"#939e95","linoleum":"#d6c9ae","worktop":"current","showerFinish":"blue","sideWallFinish":"paint","showerGlass":"clear","linoFinish":"fine","kitchenHandle":"#d8b58d","bathHandle":"#798589","builtinsHandle":"wood","chairStyle":"shell","coffeeStyle":"wood","foldBed":"closed","parquet":"laengs","bath-tile":"neu"}}</script>
 <script src="Materialpreise.js?v=sms-20261127" defer></script>
-<script src="Kostenschaetzung.js?v=budget-tuer-20261128" defer></script>
+<script src="Kostenschaetzung.js?v=budget-heizung-preisstufen-20261128" defer></script>
 </head>
 <body>
 <nav class="project-nav" aria-label="Seitennavigation"><a href="index.html" data-project="start">Startseite</a> <a href="Kueche-Wohnen-3D.html" data-project="model">3D-Konfigurator</a> <a href="Wohnen-und-Bad-360.html" data-project="blender">Blender-Ansichten (360°)</a> <a href="Kostenschaetzung.html" data-project="cost" aria-current="page">Kostenschätzung</a></nav>
@@ -86,17 +88,23 @@
 </section>
 <details class="panel" id="questionnaire">
 <summary><strong>Schätzung verfeinern · optionaler Fragebogen</strong></summary>
-<p>Beantworte, was du schon weisst. Die Antworten passen den Umfang und die Mengen an. Manuell gesetzte Mengen, Ausführungen und Offerten haben Vorrang. Eigene Einheitspreise bleiben je Ausführung gespeichert.</p>
+<p>Beantworte, was du schon weisst. Die Antworten passen den Umfang und die Mengen an. Lege fest, was ihr umbauen wollt. Die Richtwerte und Offerten bearbeitest du danach bei den Kostenpositionen. Manuelle Eingaben haben Vorrang.</p>
 <form id="questionnaire-form">
 <p class="note">Parkettfläche aus dem Modell <output id="parquet-area">wird berechnet …</output></p>
 <div class="question-grid" id="questionnaire-fields"></div>
 <p class="note" id="paint-model-area" hidden></p>
 <p class="note" id="wall-budget-note" hidden></p>
 <div class="actions"><button class="primary" type="submit">Antworten übernehmen</button><button type="button" id="questionnaire-reset">Antworten zurücksetzen</button></div>
+<p class="note"><a id="heating-shortcut" href="#heizung">Zu den Heizungsoptionen</a></p>
 <p id="questionnaire-status" class="note" role="status"></p>
 </form>
 </details>
+<section aria-labelledby="positions-heading">
+<h2 id="positions-heading">Kostenpositionen</h2>
+<p class="note">Wähle pro Position die Ausführung und ob sie ins Budget zählt. Einen genauen Betrag kannst du unter «Offerte total CHF» eintragen.</p>
+<nav class="actions" id="cost-navigation" aria-label="Kostenbereiche"></nav>
 <div id="categories"></div>
+</section>
 <dialog id="bundle-dialog" aria-labelledby="bundle-heading">
 <form id="bundle-form">
 <h2 id="bundle-heading">Sammelofferte erfassen</h2>
@@ -112,7 +120,7 @@
 <h2>Methodik und Quellen</h2>
 <p>Die Schätzung folgt dem Prinzip Mengen × Einheitspreise. SIA 112 beschreibt die Planungsphasen, SIA 102 die Leistungen und Honorare von Architektinnen und Architekten. Der CRB-Kostenplan eBKP-H (SN 506 511) gliedert die Kosten nach Bauelementen. Die Kategorien hier orientieren sich daran. Planung und Reserve sind frei einstellbare Budgetannahmen. Die regionalen Ansätze kombinieren einen veröffentlichten Churer Regietarif und Richtpreise eines in Graubünden tätigen Küchenbauers mit Schweizer Vergleichspreisen für Material und Geräte. Erschwerte Zufahrt und aufwendige Untergrundarbeiten sind als separate, deaktivierte Optionen erfasst.</p>
 <p>Einheitspreise für fertige Leistungen umfassen Material und übliche Montage, soweit in der Position angegeben. Geräte und lose Möbel orientieren sich an Produktpreisen. Der Badboden ausserhalb der Dusche und der bodenebene Duschplatz sind separat eingerechnet. Tragwerk, Schadstoffsanierung, Bewilligungen und Sonderarbeiten können als Zusatzpositionen erfasst werden.</p>
-<p class="note">Heizungsersatz ist als deaktivierter Platzhalter erfasst. Eine alte dezentrale Elektroheizung kann je nach Lösung eine neue Wärmeverteilung erfordern. Zuerst System und Zuständigkeit klären und eine Offerte eintragen. <a href="https://www.energieschweiz.ch/wohnen/heizungssysteme/haeufige-fragen-elektroheizungen/">EnergieSchweiz</a></p>
+<p class="note">Heizung in Muldain: Im Kostenbereich «Heizung» kannst du Wohnungslösungen und gemeinsame Systeme fürs Haus vergleichen. Bei zentralen Systemen entspricht die Menge 1 dem ganzen Haus, 0,5 entspricht einem Kostenanteil von 50 %. Trage denselben Anteil bei der Wärmeverteilung ein, falls sie separat ins Budget kommt. Einen exakten Offertbetrag für deinen Anteil kannst du direkt in der Position erfassen. Eine Erdsonde wurde für diesen Standort ausgeschlossen. Der Wärmeverbund Lenzerheide ist dokumentiert, ein Anschluss für dieses Haus in Muldain ist offen. Fördergelder sind nicht abgezogen. Die kantonale Förderung der erstmaligen Wasserverteilung setzt in der Regel den Ersatz im ganzen Gebäude voraus.</p>
 <ul id="sources" class="sources"></ul>
 </section>
 </main>
