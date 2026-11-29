@@ -3307,13 +3307,7 @@ function updateSaveTarget(){
 }
 function startNewDesign(target,asCopy){
  const previousName=presetName.value;
- let name=previousName.trim()||suggestedPresetName();
- if(asCopy&&(name===target?.title||copyOnlyDesign)){
-   const base=name.slice(0,70)+' (Kopie';
-   const used=new Set([...presets.keys(),...sharedDesigns.map(record=>record.title)]);
-   name=base+')';
-   for(let n=2;used.has(name);n++)name=base+' '+n+')';
- }
+ const name=previousName.trim()||target?.title||openedDesign?.title||suggestedPresetName();
  newDesignDraft={previousName,asCopy};
  presetName.value=name;
  presetStatus.textContent='';
@@ -3693,7 +3687,7 @@ presetForm.addEventListener('submit',async event=>{
  if(saveDesign.disabled)return;
  const target=editingDesign;
  const copyRequested=event.submitter===saveCopy;
- if(!newDesignDraft&&(!target||copyRequested)){
+ if(!newDesignDraft){
    startNewDesign(target,copyRequested||copyOnlyDesign);
    return;
  }
@@ -3706,11 +3700,16 @@ presetForm.addEventListener('submit',async event=>{
  }
  saveDesign.disabled=saveCopy.disabled=quickSave.disabled=true;
  try{
-   if(target&&!newDesignDraft){
+
+   if(target&&!asCopy&&name===target.title){
+     if(!confirm('Das bestehende Design «'+target.title+'» überschreiben?')){
+       presetStatus.textContent='Design wurde nicht überschrieben.';
+       return;
+     }
      await changeSavedDesign(target,true);
+     closeNewDesign();
      presetName.value=target.title;
-     updateSaveTarget();
-     presetStatus.textContent='Änderungen gespeichert.';
+     presetStatus.textContent='Bestehendes Design überschrieben.';
      return;
    }
    const client=await connectDesigns();
