@@ -16,12 +16,12 @@ const materialPriceGuide = {
     marquina:[3,155,225], neu:[2,125,170], bestand:[0,0,0], sand:[2,115,165], slate:[2,125,175],
     terracotta:[2,130,185], white:[2,125,175], terrazzo:[3,155,225],
     sandHerringbone:[3,155,215], charcoalCube:[3,150,215], coated:[1,85,145],
-    microSand:[2,135,190], microChalk:[2,135,190], microGreige:[2,135,190], microWarmGrey:[2,135,190]
+    denimSquare:[2,125,175], blueGreyStone:[2,125,175], microSand:[2,135,190], microChalk:[2,135,190], microGreige:[2,135,190], microWarmGrey:[2,135,190]
   },
   'b-walls': {
-    paint:[1,25,50], coated:[1,65,105], mineral:[2,85,135], marquina:[3,145,205], blue:[2,120,165], beige:[2,120,165],
+    replaster:[2,75,120], coated:[1,65,105], marquina:[3,145,205], blue:[2,120,165], beige:[2,120,165],
     ivory:[2,120,165], roseStack:[2,120,165], square:[2,110,155], limestone:[2,120,175],
-    petrol:[3,145,205], green:[3,140,195], iceCube:[3,145,205]
+    creamRed:[2,120,165], blueGreyTall:[2,120,165], petrol:[3,145,205], green:[3,140,195], iceCube:[3,145,205]
   },
   'b-glass': {clear:[1,900,1350], reeded:[3,1100,2050]},
   'k-hob': {ceramic:[1,860,1050], bora:[3,2480,2800], vzug:[3,4800,5250]},
@@ -29,7 +29,8 @@ const materialPriceGuide = {
   'k-oven': {standard:[1,1050,1450]},
   'k-dishwasher': {standard:[1,1100,1550]}
 };
-materialPriceGuide['b-back']={...materialPriceGuide['b-walls'],paint:[2,145,210]};
+const {replaster, ...showerWallPrices}=materialPriceGuide['b-walls'];
+materialPriceGuide['b-back']={...showerWallPrices,paint:[2,145,210]};
 
 // Kochfeld und Abzug gehören zur selben Modellwahl. Bei integriertem Abzug
 // steht der vollständige Ansatz beim Kochfeld.

@@ -26,6 +26,7 @@ const sources = {
   bed: ['IKEA Schweiz · Bettgestell TARVA mit Lattenrost', 'https://www.ikea.com/ch/de/p/tarva-bettgestell-kiefer-luroey-s69002426/'],
   lino: ['Forbo · Marmoleum-Oberflächen', 'https://www.forbo.com/flooring/en-us/commercial-products/marmoleum/marmoleum-solid/bcl6wy'],
   energySplit: ['I.ON · Richtpreise für Splitgeräte inkl. Montage', 'https://www.ion-e.ch/de/leistungen/klimaanlage'],
+  solarPrice: ['BFE · Preisbeobachtungsstudie Photovoltaikmarkt 2025', 'https://pubdb.bfe.admin.ch/de/publication/download/12694'],
   energyPump: ['EnergieSchweiz · Investitionskosten für Wärmepumpen', 'https://www.energieschweiz.ch/wohnen/heizungssysteme/waermepumpen/'],
   energyWood: ['EnergieSchweiz · Kostenbeispiel Holzheizung', 'https://www.energieschweiz.ch/modernisieren/heizen-mit-holz/'],
   energyDistribution: ['Stadt Baden · Kostenbeispiele für Elektroheizungsersatz', 'https://www.baden.ch/public/upload/assets/264978/2501931_Faktenblatt_Elektroheizung.pdf'],
@@ -51,7 +52,8 @@ const rate = (id, category, name, quantity, unit, variants, reference, note = ''
 const retain = product('Bestand behalten', 0, 0);
 const surfaces = {
   marquina:product('Marquina · Richtwert Naturstein',145,205),
-  paint: product('Einfarbig · neuer Anstrich', 25, 60),
+  creamRed:product('Creme · ziegelroter Sockel',120,165),
+  blueGreyTall:product('Blaugrau · Hochformat',120,165),
   blue: product('Nebelblau · schmale Fliesen', 115, 205),
   petrol: product('Petrol · glasierte Stäbchen', 135, 255),
   green: product('Waldgrün · versetzt', 130, 240),
@@ -61,7 +63,6 @@ const surfaces = {
   roseStack: product('Rosé · Hochformat', 115, 205),
   iceCube: product('Eisblau · Rauten', 130, 240),
   limestone: product('Kalksteinoptik · Feinsteinzeug', 115, 220),
-  mineral: product('Mineralputz · ausserhalb der direkten Nasszone', 75, 150),
   coated: product('Bestandsplättli übermalen', 60, 120),
   retained: retain
 };
@@ -130,6 +131,8 @@ const rows = [
   rate('b-water','bath','Sanitärleitungen und Anschlüsse',1,'Pausch.',{standard:product('Anschlüsse und Fallstrang bleiben in der Nähe',2100,3100),partial:product('Anschlüsse weitgehend behalten',1050,1650),move:product('Anschlüsse über längere Strecke versetzen',3200,4600)},'bath','Für den Entwurf ist die Dusche am bisherigen Ort vorgesehen. Leitungen und Anschlüsse separat von Armaturen, Apparaten und Punktablauf bzw. Rinne.'),
   rate('b-floor','bath','Badboden ausserhalb des Duschplatzes',3.03,'m²',{
     marquina:product('Marquina · Richtwert Naturstein',155,225),
+    denimSquare:product('Jeansblau · quadratisch',125,175),
+    blueGreyStone:product('Hellblaugrau · Steinoptik',125,175),
     neu:product('Neue Standardfliesen',120,225),bestand:retain,
     sand:product('Sandbeige · quadratisch',125,225),slate:product('Schiefergrau · quadratisch',130,240),
     terracotta:product('Terracotta · quadratisch',135,250),white:product('Kreideweiss · rechteckig',125,225),
@@ -142,8 +145,8 @@ const rows = [
     microGreige:product('Fugenlos · Greige',120,220),
     microWarmGrey:product('Fugenlos · Warmgrau',120,220)
   },'trades','4,27 m² Bad minus rund 1,24 m² Dusche. Kleinflächenpauschalen und Untergrund prüfen. Fugenlos ist als Mikrozementoptik kalkuliert.'),
-  rate('b-walls','bath','Badseitenwände',16.2,'m²',surfaces,'trades','Wandabwicklung aus dem Modell abzüglich Tür und Duschrückwand.'),
-  rate('b-back','bath','Duschrückwand',3.39,'m²',{...surfaces,paint:product('Fugenlose Nassraumoberfläche',135,245)},'trades','1,42 × 2,39 m. Abdichtung separat. Plättlilack nur bei dafür freigegebenem System.'),
+  rate('b-walls','bath','Übrige Badwände',14.0,'m²',{...surfaces,replaster:product('Verputz und Anstrich nach Plättlirückbau',75,120)},'trades','Wandfläche abzüglich Tür und Duschwände. Der Ansatz für Verputz und Anstrich deckt das Entfernen von Kleberresten und das Herrichten des Untergrunds im üblichen Umfang ab. Ausbau und Entsorgung der alten Plättli stehen bei Rückbau Bad und Entsorgung.'),
+  rate('b-back','bath','Duschwände',5.59,'m²',{...surfaces,paint:product('Fugenlose Nassraumoberfläche',135,245)},'trades','Rückwand und Armaturenwand. Abdichtung separat. Plättlilack nur bei dafür freigegebenem System.'),
   rate('b-seal','bath','Verbundabdichtung direkt in der Nasszone',5,'m²',{standard:product('Mit Dichtbändern und Manschetten',65,110)},'labour'),
   rate('b-shower','bath','Bodengleiche Dusche mit Gefälle, Ablauf und Belag',1,'Pausch.',{
     standard:product('Gefälle und Standardbelag, inkl. Rinne',2200,3000),
@@ -229,19 +232,19 @@ rows.push(rate('heating-distribution','heizung','Wassergeführte Wärmeverteilun
   floor:product('Ganzes Haus · Leitungen und Fussbodenheizung',35000,65000)
 },'energyDistribution','Projektannahme für die erstmalige Verteilung im Haus. Wenn in der Gesamtofferte enthalten, diese Position abwählen. Bei Bodenheizung den Bodenaufbau und Überschneidungen mit der Bodensanierung prüfen.'));
 
+rows.push(rate('solar-pv','heizung','Photovoltaikanlage installieren',1,'Anlage',{
+  roof6:product('Dachanlage · 6 kWp · ohne Batterie',16000,23000)
+},'solarPrice','Optionale Budgetannahme vor Förderung. Enthält Module, Unterkonstruktion, Wechselrichter, übliche Montage und Elektroanschluss. Dachsanierung und besondere Erschliessung separat. Nutzbare Dachfläche, Verschattung, Zustimmung zur Dachnutzung und Zuordnung zum Wohnungszähler für Muldain abklären.'));
+
 const defaults = JSON.parse(document.querySelector('#estimate-defaults').textContent);
-const saveKey = 'fw-kostenschaetzung-v1';
+const budgetContext=designBudget.context();
 const nf = new Intl.NumberFormat('de-CH',{maximumFractionDigits:2});
 const $ = id=>document.getElementById(id);
 const validNumber = (value, fallback = 0) => Number.isFinite(Number(value))&&Number(value)>=0 ? Number(value) : fallback;
 const read = (storage, key, fallback) => {
   try{return JSON.parse(storage.getItem(key))??fallback;}catch{return fallback;}
 };
-const initialState = {rows:{}, custom:[], planning:8, reserve:12};
-const state = read(localStorage,saveKey,initialState);
-state.rows ??= {};
-state.custom = Array.isArray(state.custom) ? state.custom : [];
-state.bundles = Array.isArray(state.bundles) ? state.bundles : [];
+const state=designBudget.load(budgetContext.id,budgetContext.snapshot);
 // Transfer previously saved heating answers into the editable cost rows once.
 function migrateHeatingAnswers(){
   const answers=state.questionnaire;
@@ -269,6 +272,15 @@ function migrateHeatingAnswers(){
   delete answers.heatingShare;
 }
 migrateHeatingAnswers();
+const savedBathWalls=state.rows['b-walls'];
+if(['paint','mineral'].includes(savedBathWalls?.variant)){
+  const quote=savedBathWalls.prices?.[savedBathWalls.variant]?.quote;
+  savedBathWalls.variant='replaster';
+  if(quote!=null){
+    savedBathWalls.prices.replaster??={};
+    savedBathWalls.prices.replaster.quote??=quote;
+  }
+}
 const layoutDeviceLabels={
   'k-hob':{ceramic:'Glaskeramik · für 55-cm-SMS-Modul',bora:'BORA S Pure mit Abzug',vzug:'V-ZUG CombiCookTop I804 mit Abzug'},
   'k-hood':{wall:'Umluft-Einbauhaube im Oberschrank',island:'Hängende Umluft-Inselhaube',integrated:'Im Kochfeld enthalten'}
@@ -284,12 +296,14 @@ const currentRows = new Map();
 const sections = new Map();
 
 function modelConfiguration(){
-  const snapshot=read(sessionStorage,'fw-kosten-konfiguration',{});
-  const cabinetWidths=Object.fromEntries(Object.keys(defaults.wardrobeWidths).map(id=>[id,read(localStorage,'fw-raum-materialien',{})['wardrobe-'+id]??snapshot.wardrobeWidths?.[id]??defaults.wardrobeWidths[id]]));
+  const snapshot=budgetContext.snapshot;
+  const preferences=snapshot?{}:read(localStorage,'fw-raum-materialien',{});
   return {
-    selections:{...defaults.selections,...Object.fromEntries(Object.entries(snapshot.selections??{}).map(([id,o])=>[id,o.value])),...read(localStorage,'fw-raum-materialien',{})},
-    widths:cabinetWidths,
-    furniture:read(localStorage,'fw-moebelliste-v1',snapshot.furniture??defaults.furniture)
+    selections:{...defaults.selections,...preferences,...Object.fromEntries(Object.entries(snapshot?.selections??{}).map(([id,option])=>[id,option.value]))},
+    widths:Object.fromEntries(Object.keys(defaults.wardrobeWidths).map(id=>[
+      id,snapshot?.wardrobeWidths?.[id]??preferences['wardrobe-'+id]??defaults.wardrobeWidths[id]
+    ])),
+    furniture:snapshot?.furniture??read(localStorage,'fw-moebelliste-v1',defaults.furniture)
   };
 }
 
@@ -335,7 +349,7 @@ function modelVariant(row){
   return {
     'k-hob':cooking?.hob,'k-hood':cooking?.hood,
     'k-top':s.worktop,'k-floor':s.floor,'b-floor':s['bath-tile'],
-    'b-walls':s.sideWallFinish,'b-back':s.showerFinish,'b-glass':s.showerGlass,
+    'b-walls':['paint','mineral'].includes(s.sideWallFinish)?'replaster':s.sideWallFinish,'b-back':s.showerFinish,'b-glass':s.showerGlass,
     'b-shower':s['bath-tile']?.startsWith('micro')?'seamless':undefined, 'b-mirror':'lit',
     'i-parquet':s.parquet==='laengs'?'long':'cross','i-builtins':s.builtinsHandle,
     chairs:s.chairStyle==='wood'?'wood':'standard',coffee:s.coffeeStyle==='skids'?'skids':'standard'
@@ -430,12 +444,7 @@ function calculateQuestionnaire(){
     if(row.category==='furniture'&&answers.looseFurniture==='retain')set(row.id,{active:false});
   }
   if(answers.paintScope==='all'&&estimateModel){
-    const bathRow=state.rows['b-walls'];
-    const manualBath=Boolean(bathRow&&Object.keys(bathRow).length);
-    const includeBath=!manualBath&&!coveredBy('b-walls')&&answers.bath!=='retain'&&
-      !['coat','retain'].includes(answers.bathWalls)&&modelVariant(rows.find(row=>row.id==='b-walls'))==='paint';
-    set('i-paint',{quantity:paintableArea(estimateModel,includeBath),fromModel:true});
-    if(includeBath)set('b-walls',{active:false});
+    set('i-paint',{quantity:paintableArea(estimateModel),fromModel:true});
   }
   return effects;
 }
@@ -452,7 +461,7 @@ function rowSettings(row){
   const variant=[stored.variant,quotedVariant,answer?.variant,suggested].find(key=>Object.hasOwn(row.variants,key))??Object.keys(row.variants)[0];
   const reference=row.variants[variant], overrides=stored.prices?.[variant];
   const defaultQuantity=row.category==='furniture'?(furnitureQuantities[row.id]??0):row.quantity;
-  return {active:!coveredBy(row.id)&&(stored.active??(overrides?.quote!=null?true:answer?.active??!['heating','heating-distribution','access','subfloor','tv','laptop'].includes(row.id))),quantity:validNumber(row.id==='i-parquet'?defaultQuantity:answer?.fromModel?answer.quantity:stored.quantity??answer?.quantity??defaultQuantity),
+  return {active:!coveredBy(row.id)&&(stored.active??(overrides?.quote!=null?true:answer?.active??!['heating','heating-distribution','solar-pv','access','subfloor','tv','laptop'].includes(row.id))),quantity:validNumber(row.id==='i-parquet'?defaultQuantity:answer?.fromModel?answer.quantity:stored.quantity??answer?.quantity??defaultQuantity),
     unit:row.unit, variant, low:validNumber(overrides?.low??reference.low),high:validNumber(overrides?.high??reference.high),quote:overrides?.quote};
 }
 
@@ -492,7 +501,63 @@ const summaryMoney=([low,high])=> {
   const a=wholeFrancs.format(low), b=wholeFrancs.format(high);
   return (a===b?a:a+'–'+b)+' CHF';
 };
+const winterWeeks=24;
+const defaultHeatingWeeks=8;
+function heatingWeeks(){
+  return Math.min(winterWeeks,Math.round(validNumber(state.heatingWeeks??defaultHeatingWeeks,defaultHeatingWeeks)));
+}
+function updateHeatingOperation(){
+  const body=$('heating-operation-rows');
+  if(!body)return;
+  const fullWeeks=heatingWeeks();
+  const setbackShare=.35;
+  const equivalentWeeks=weeks=>weeks+(winterWeeks-weeks)*setbackShare;
+  const demand=6000*equivalentWeeks(fullWeeks)/equivalentWeeks(defaultHeatingWeeks);
+  const backup=demand*.30;
+  const heatPump=demand*.70/3;
+  const solarUsed=Math.min(heatPump,500*demand/6000);
+  const solarYield=6000;
+  const nightRate=.2513, dayRate=.3054, feedInRate=.06;
+  const baseline=demand*nightRate;
+  const hybrid=backup*nightRate+heatPump*dayRate;
+  const hybridWithSolar=hybrid-solarUsed*dayRate;
+  const exportOnly=solarYield*feedInRate;
+  const hybridExport=(solarYield-solarUsed)*feedInRate;
+  const heating=rowSettings(rows.find(row=>row.id==='heating'));
+  const multiSelected=['multi3','multi4'].includes(heating.variant);
+  const multi=multiSelected?heating:heatingOptions.multi3;
+  const pv=rowSettings(rows.find(row=>row.id==='solar-pv'));
+  const investment=({low,high,quote})=>quote!=null?[quote,quote]:[Math.min(low,high),Math.max(low,high)];
+  const multiCost=investment(multi), pvCost=investment(pv);
+  const years=(cost,saving)=>saving>0
+    ?range(cost.map(value=>Math.round(value/saving)))+' Jahre'
+    :'Keine Ersparnis';
+  const scenarios=[
+    ['Speicheröfen',demand,baseline,0],
+    ['Multi-Split + Speicheröfen',backup+heatPump,hybrid,0,multiCost],
+    ['Speicheröfen + PV',demand,baseline,exportOnly,pvCost],
+    ['Multi-Split + Speicheröfen + PV',backup+heatPump-solarUsed,hybridWithSolar,hybridExport,plus(multiCost,pvCost)]
+  ];
+  const francs=value=>'CHF '+wholeFrancs.format(value);
+  body.replaceChildren(...scenarios.map(([label,grid,bill,exportRevenue,cost])=>{
+    const row=element('tr');
+    const heading=element('th',label);
+    heading.scope='row';
+    row.append(heading,...[
+      wholeFrancs.format(grid)+' kWh',francs(bill),exportRevenue?francs(exportRevenue):'–',
+      francs(bill-exportRevenue),cost?years(cost,baseline-bill+exportRevenue):'–'
+    ].map(value=>element('td',value)));
+    return row;
+  }));
+  $('heating-consumption').textContent='Bei '+fullWeeks+' Wochen normalem Heizen und '+(winterWeeks-fullWeeks)+
+    ' Wochen reduziertem Betrieb ergeben sich rund '+wholeFrancs.format(demand)+' kWh Raumwärme. Das Multi-Split deckt im Beispiel 70 % mit einer Jahresarbeitszahl von 3 und spart ohne PV rund '+francs(baseline-hybrid)+' pro Jahr.';
+  $('heating-payback').textContent='Die Rechnung verwendet '+summaryMoney(multiCost)+' für Multi-Split ('+
+    (multiSelected&&heating.variant==='multi4'?'4':'3')+' Innengeräte) und '+summaryMoney(pvCost)+
+    ' für PV pro Anlage. Wenn das Multi-Split ohnehin installiert wird, amortisiert sich die zusätzliche PV in '+
+    years(pvCost,hybrid-hybridWithSolar+hybridExport)+'.';
+}
 function totals(){
+  updateHeatingOperation();
   const {quoteTotal,quoteCount,open,planning,reserve,grand,gaps}=calculateBudget();
   for(const section of sections.values()){
     section.total.textContent=range(section.rows.map(row=>amounts(row)).reduce(plus,[0,0]))+' CHF';
@@ -522,7 +587,7 @@ function totals(){
   $('cost-gaps-empty').hidden=gaps.length>0;
 }
 function save(message='Änderungen in diesem Browser gespeichert.'){
-  try{localStorage.setItem(saveKey,JSON.stringify(state));$('save-status').textContent=message;}
+  try{designBudget.save(budgetContext.id,state);$('save-status').textContent=message;}
   catch{$('save-status').textContent='Speichern ist hier nicht verfügbar. Du kannst die Schätzung als CSV exportieren.';}
 }
 function element(tag,text){
@@ -649,6 +714,22 @@ function render(){
     thead.append(headings);
     body.append(...current.map(makeRow));
     table.append(thead,body);wrapper.append(table);details.append(wrapper);
+    if(id==='heizung'){
+      details.append($('heating-operation-template').content.cloneNode(true));
+      const weeks=details.querySelector('#heating-weeks');
+      weeks.value=heatingWeeks();
+      const updateWeeks=()=>{
+        if(!weeks.validity.valid)return;
+        state.heatingWeeks=Number(weeks.value);
+        updateHeatingOperation();
+        save();
+      };
+      weeks.addEventListener('input',updateWeeks);
+      weeks.addEventListener('change',()=>{
+        weeks.value=weeks.value===''?heatingWeeks():Math.min(winterWeeks,Math.max(0,Math.round(Number(weeks.value))));
+        updateWeeks();
+      });
+    }
     if(id==='extras'){
       const add=element('button','Zusatzposition hinzufügen');
       add.type='button';
@@ -778,7 +859,11 @@ for(const key of ['planning','reserve']){
   $(key).value=validNumber(state[key]);
   $(key).oninput=()=>{state[key]=validNumber($(key).value);totals();save();};
 }
-$('save').onclick=()=>save('Kostenschätzung gespeichert.');
+$('budget-design').textContent=budgetContext.snapshot?.name?'Kostenschätzung für «'+budgetContext.snapshot.name+'»':'Kostenschätzung für die aktuelle Wohnungskonfiguration';
+if(budgetContext.snapshot){
+  for(const link of document.querySelectorAll('a[href="Kueche-Wohnen-3D.html"]'))link.href='Kueche-Wohnen-3D.html?budget=design';
+}
+$('save').onclick=()=>save('Kostenschätzung für diesen Entwurf gespeichert. Beim Speichern oder Exportieren des Designs wird sie übernommen.');
 $('sync').onclick=()=>{
   configuration=modelConfiguration();
   furnitureQuantities=inventoryQuantities(configuration);
@@ -852,7 +937,7 @@ function floorArea(model){
   if(!kitchen||!bath)throw Error('Grundriss unvollständig');
   return roundArea(uncoveredArea(planBounds(model),[kitchen,bath,...model.filter(piece=>piece.wall&&piece.z<=.02)].map(footprint)));
 }
-function paintableArea(model,includeBath){
+function paintableArea(model){
   const [left,right,top,bottom]=planBounds(model);
   const bath=model.find(piece=>piece.name==='Bad_Boden');
   const counter=model.find(piece=>piece.name==='Wandzeile_Arbeitsplatte');
@@ -878,7 +963,7 @@ function paintableArea(model,includeBath){
         const crossing=hide.filter(piece=>piece!==wall&&
           sample>piece[axis]-(piece.wall?0:.025)&&sample<piece[axis]+piece[size]+(piece.wall?0:.025));
         const covered=crossing.map(p=>[p[along],p[along]+p[span],p.z,p.z+p.h]);
-        if(!includeBath&&sample>bath[axis]-.001&&sample<bath[axis]+bath[size]+.001){
+        if(sample>bath[axis]-.001&&sample<bath[axis]+bath[size]+.001){
           covered.push([bath[along]-.001,bath[along]+bath[span]+.001,0,wall.z+wall.h]);
         }
         sum+=uncoveredArea([rangeStart,rangeEnd,wall.z,wall.z+wall.h],covered);

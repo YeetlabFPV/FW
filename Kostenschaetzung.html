@@ -32,13 +32,19 @@
 #bundle-dialog{max-width:min(95vw,580px);width:100%;max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:12px;color:inherit;padding:18px}#bundle-dialog::backdrop{background:#1d30275d}#bundle-form>label,#bundle-positions label{display:block;margin:.35rem 0}#bundle-form fieldset{border:1px solid var(--line);border-radius:7px;margin-top:12px}#bundle-positions{max-height:31dvh;overflow:auto}
 .question-grid h3{grid-column:1/-1;margin:.65rem 0 0;padding-top:.45rem;border-top:1px solid #d8e0d7}
 #cost-navigation{margin-bottom:.85rem}
+.heating-operation{margin:.75rem 0;padding:.8rem 1rem;border:1px solid var(--line);border-radius:8px}
+.heating-operation p{margin:.55rem 0}
+.heating-operation table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.heating-operation th,.heating-operation td{text-align:left;padding:.45rem;border-bottom:1px solid var(--line)}
+.heating-operation th[scope=row]{font-weight:500}
 </style>
-<script type="application/json" id="estimate-defaults">{"wardrobeWidths":{"main":"100","second":"100","entry":"200"},"furniture":{"removed":["fold-entry","night-left"],"added":[["extra-96be8547-8041-4cfe-aef6-cf3bec682727","night-left"]]},"selections":{"floor":"slate","kitchen":"#b4c4d9","bath":"#a8bbc4","bathWalls":"#ffffff","bathWall":"#c0cfbb","sideboard":"#b7abc7","sofa":"#9baeba","builtins":"#939e95","linoleum":"#d6c9ae","worktop":"current","showerFinish":"blue","sideWallFinish":"paint","showerGlass":"clear","linoFinish":"fine","kitchenHandle":"#d8b58d","bathHandle":"#798589","builtinsHandle":"wood","chairStyle":"shell","coffeeStyle":"wood","foldBed":"closed","parquet":"laengs","bath-tile":"neu"}}</script>
-<script src="Materialpreise.js?v=sms-20261127" defer></script>
-<script src="Kostenschaetzung.js?v=budget-heizung-preisstufen-20261128" defer></script>
+<script type="application/json" id="estimate-defaults">{"wardrobeWidths":{"main":"100","second":"100","entry":"200"},"furniture":{"removed":["fold-entry","night-left"],"added":[["extra-96be8547-8041-4cfe-aef6-cf3bec682727","night-left"]]},"selections":{"floor":"slate","kitchen":"#b4c4d9","bath":"#a8bbc4","bathWalls":"#ffffff","bathWall":"#c0cfbb","sideboard":"#b7abc7","sofa":"#9baeba","builtins":"#939e95","linoleum":"#d6c9ae","worktop":"current","showerFinish":"blue","sideWallFinish":"replaster","showerGlass":"clear","linoFinish":"fine","kitchenHandle":"#d8b58d","bathHandle":"#798589","builtinsHandle":"wood","chairStyle":"shell","coffeeStyle":"wood","foldBed":"closed","parquet":"laengs","bath-tile":"neu"}}</script>
+<script src="Materialpreise.js?v=inspiration-20261129" defer></script>
+<script src="Design-Kosten.js?v=1" defer></script>
+<script src="Kostenschaetzung.js?v=design-20261129" defer></script>
 </head>
 <body>
-<nav class="project-nav" aria-label="Seitennavigation"><a href="index.html" data-project="start">Startseite</a> <a href="Kueche-Wohnen-3D.html" data-project="model">3D-Konfigurator</a> <a href="Wohnen-und-Bad-360.html" data-project="blender">Blender-Ansichten (360°)</a> <a href="Kostenschaetzung.html" data-project="cost" aria-current="page">Kostenschätzung</a></nav>
+<nav class="project-nav" aria-label="Seitennavigation"><a href="index.html" data-project="start">Startseite</a> <a href="Kueche-Wohnen-3D.html" data-project="model">3D-Konfigurator</a> <a href="Wohnen-und-Bad-360.html" data-project="blender">Blender-Ansichten (360°)</a> <a href="Kostenschaetzung.html" data-project="cost" aria-current="page">Kostenschätzung</a> <a href="Inspiration.html" data-project="inspiration">Inspiration</a></nav>
 <header><h1>Kostenschätzung</h1></header>
 <main>
 <section class="panel" aria-label="Budgetübersicht">
@@ -78,6 +84,7 @@
 <button type="button" id="export">Kosten als CSV exportieren</button>
 </div>
 <p class="note">Ein Betrag unter «Offerte total CHF» ersetzt die berechnete Bandbreite der Position. Bei leerem Feld gelten wieder Menge und Richtpreise.</p>
+<p class="note" id="budget-design"></p>
 <p id="save-status" role="status"></p>
 </section>
 <section class="panel" aria-labelledby="cost-gaps-heading">
@@ -104,6 +111,25 @@
 <p class="note">Wähle pro Position die Ausführung und ob sie ins Budget zählt. Einen genauen Betrag kannst du unter «Offerte total CHF» eintragen.</p>
 <nav class="actions" id="cost-navigation" aria-label="Kostenbereiche"></nav>
 <div id="categories"></div>
+<template id="heating-operation-template">
+<section class="heating-operation" aria-label="Heizstrom und Solarstrom im Betrieb">
+<h3>Heizstrom und Solarstrom im Betrieb</h3>
+<label>Winterwochen mit normaler Heiztemperatur <input id="heating-weeks" type="number" min="0" max="24" step="1" required value="8" aria-describedby="heating-assumptions"></label>
+<p class="note" id="heating-assumptions">Wir rechnen mit 24 Winterwochen. In den übrigen Wochen setzen wir für Frostschutz und abgesenkte Temperatur 35 % des normalen Wochenbedarfs an. Bei 8 Wochen Anwesenheit ergibt das 6’000 kWh Raumwärme. Das ist eine Planungsannahme, kein gemessener Verbrauch.</p>
+<p class="note" id="heating-consumption" aria-live="polite"></p>
+<div class="table-scroll">
+<table aria-label="Jährlicher Stromkostenvergleich">
+<thead><tr><th scope="col">Variante</th><th scope="col">Heizstrom aus Netz</th><th scope="col">Heizstromkosten</th><th scope="col">PV-Einspeiseerlös</th><th scope="col">Kosten abzüglich Erlös</th><th scope="col">Amortisation gegenüber Speicheröfen ohne PV</th></tr></thead>
+<tbody id="heating-operation-rows"></tbody>
+</table>
+</div>
+<p class="note" id="heating-payback"></p>
+<p class="note">Einfache Amortisation = Investition geteilt durch jährliche Ersparnis. Wartung, Finanzierung, Förderung, Ersatzkosten und Tarifänderungen sind ausgeklammert. Liegt die errechnete Dauer über der Nutzungszeit der Anlage, wird die Investition in diesem Szenario voraussichtlich nicht vollständig eingespart.</p>
+<p class="note">Für die 6-kWp-Anlage setzen wir 6’000 kWh Jahresertrag an. Bei reiner Nachtladung und ohne Batterie nutzen die Speicheröfen im Beispiel keinen Solarstrom direkt. Das Multi-Split nutzt bei 8 Wochen Anwesenheit beispielhaft 500 kWh direkt fürs Heizen. Dieser Wert verändert sich proportional zum Heizbedarf, der übrige Solarstrom geht ins Netz.</p>
+<p class="note">Die PV-Werte sind Beispielannahmen. Winterertrag, Schnee, Verschattung und Nutzungszeiten bestimmen die tatsächliche Deckung. Haushaltsstrom ist aus der Rechnung ausgeklammert. Wenn Solarstrom tagsüber im Haushalt genutzt wird, ersetzt er zusätzlichen Netzbezug und die Einspeisung sinkt entsprechend.</p>
+<p class="note">Rechenbasis ist ewo.basic 2027. Für Speicheröfen rund 25,13 Rp./kWh nachts und für das Multi-Split als vereinfachte Annahme 30,54 Rp./kWh tagsüber, jeweils inklusive Mehrwertsteuer. Einspeisung 6 Rp./kWh ohne Übertragung des Herkunftsnachweises. Ohne fixe Gebühren, Wartung, Investition und Förderung. Die Jahreswerte sind reine Betriebshinweise und werden dem Umbautotal nicht zugerechnet. <a href="https://vazobervaz.ch/assets/Uploads/Gemeinde-Vazobervaz-Werke-Strompreisliste-2027.pdf">Strompreisliste Vaz/Obervaz 2027</a></p>
+</section>
+</template>
 </section>
 <dialog id="bundle-dialog" aria-labelledby="bundle-heading">
 <form id="bundle-form">

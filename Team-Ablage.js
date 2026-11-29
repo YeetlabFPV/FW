@@ -98,7 +98,7 @@ function card(entry){
   actions.append(entry.kind==='design'?action('Im Konfigurator öffnen',async()=>{
     const {payload}=data(await client.from('fw_entries').select('payload').eq('id',entry.id).single(),
       'Der Entwurf konnte nicht geladen werden.');
-    sessionStorage.setItem(loadKey,JSON.stringify(payload));
+    sessionStorage.setItem(loadKey,JSON.stringify({...payload,record:{id:entry.id,title:entry.title,editable:entry.owner_id===user?.id}}));
     location.href='Kueche-Wohnen-3D.html?team=laden';
   }):action('Bild öffnen',()=>showPhoto(renderings.findIndex(item=>item.id===entry.id))));
   if(isAdmin||entry.owner_id===user?.id)actions.append(action('Löschen',()=>deleteEntry(entry)));
