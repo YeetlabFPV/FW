@@ -340,7 +340,7 @@ const kitchenPlans={
   'window-l':{wall:'shifted',top:3.53,floor:5.85,wallHob:true}
 };
 function budgetPlan(){
-  const key=queryAnswers().budgetPlan??configuration.selections.floorPlan;
+  const key=queryAnswers().budgetPlan??configuration.selections.floorPlan??'window-l';
   return kitchenPlans[Object.hasOwn(kitchenPlans,key)?key:'current'];
 }
 function modelVariant(row){
@@ -364,7 +364,7 @@ const scopeOptions={unknown:'Noch offen',retain:'Bestand behalten',renew:'Erneue
 const connectionOptions={unknown:'Noch offen',retain:'Am gleichen Ort',move:'Versetzen'};
 const questions=[
   ['kitchen','Küche insgesamt',{unknown:'Noch offen',retain:'Kein Küchenumbau',renew:'Küche umbauen'}],
-  ['budgetPlan','Grundriss für die Schätzung',{unknown:'Aus 3D-Konfigurator übernehmen',current:'Halbinsel · Küchenwand öffnen',alternate:'Verschobene Tür und Insel','l-kitchen':'L-Küche ohne Insel','window-l':'Verschobene Tür und L-Küche am Fenster'}],
+  ['budgetPlan','Grundriss für die Schätzung',{unknown:'Aus 3D-Konfigurator übernehmen',current:'Halbinsel bei geöffneter Küchenwand',alternate:'Verschobene Tür und Insel','l-kitchen':'L-Küche ohne Insel','window-l':'Verschobene Tür und L-Küche am Fenster'}],
   ['wallScope','Stubentür',{unknown:'Gemäss gewähltem Grundriss',standard:'An der bisherigen Position lassen',shifted:'In die neue Flurwand versetzen'}],
   ['wallBuild','Abzubrechende Wand',{unknown:'Aufbau oder Tragfunktion noch offen',light:'Nichttragender Leichtbau bestätigt',solid:'Nichttragendes Mauerwerk bestätigt',structural:'Tragender Eingriff nötig · separate Offerte'}],
   ['wallWiring','Leitungen im Bereich der Wand',{unknown:'Noch offen · separat abklären',none:'Keine Umlegung nötig',electric:'Nur Stromleitungen umlegen',multiple:'Mehrere Leitungen umlegen'}],
@@ -795,7 +795,12 @@ for(const [key,label,options] of questions){
   const field=element(options?'select':'input');
   field.name=key;
   if(options){
-    for(const [value,name] of Object.entries(options))field.add(new Option(name,value));
+    for(const [value,name] of Object.entries(options)){
+      const option=new Option(name,value);
+      // Older estimates retain their selected layout.
+      if(key==='budgetPlan'&&value==='alternate')option.hidden=option.disabled=true;
+      field.add(option);
+    }
     field.value=queryAnswers()[key]??'unknown';
   }else{
     field.type='number';

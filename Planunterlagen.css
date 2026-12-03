@@ -1,0 +1,61 @@
+main.show-plan-sheets{display:block}
+main.show-plan-sheets>:not(#plan-sheets){display:none!important}
+#plan-sheets{background:#eef1ed;border:1px solid #d0dad0;border-radius:14px;min-width:0}
+#plan-sheets[hidden],.sheet-page[hidden]{display:none}
+.sheet-toolbar,.sheet-navigation{display:flex;align-items:center;flex-wrap:wrap;gap:.65rem;padding:.75rem 1rem;background:#fff;border-bottom:1px solid #d0dad0}
+.sheet-toolbar{border-radius:14px 14px 0 0}
+.sheet-toolbar h2{margin:0 auto 0 0;font-size:1.35rem}
+.sheet-variant{margin-inline-start:auto;color:#46554d}
+.sheet-navigation [aria-current="true"]{background:#355548;color:#fff}
+.sheet-pages{padding:clamp(.55rem,2vw,1.5rem)}
+.sheet-page{box-sizing:border-box;margin:0 auto;padding:clamp(.7rem,2vw,1.5rem);max-width:400mm;background:#fff;color:#25302b;font:10pt/1.35 system-ui,sans-serif}
+.sheet-heading{display:flex;justify-content:space-between;align-items:end;gap:1rem;border-bottom:1.5px solid #354039;padding-bottom:.6rem}
+.sheet-heading>div:last-child{text-align:right}
+.sheet-heading h2{margin:.10em 0 0;font-size:23pt}
+.sheet-meta{margin:.55em 0 1em}
+.sheet-grid{display:flex;flex-wrap:wrap;align-items:flex-start;gap:.8rem 1rem}
+.sheet-figure{margin:0;max-width:100%;min-width:0}
+.sheet-figure h3,.sheet-notes h3{margin:0 0 .3em;font-size:11pt}
+.sheet-figure figcaption,.sheet-figure>p{max-width:48ch;margin:.35em 0;font-size:9pt}
+.sheet-notes{width:min(100%,34ch);padding:.6em 0}
+.sheet-notes dt{font-weight:700;margin-top:.6em}
+.sheet-notes dd{margin:0}
+.sheet-legend{display:flex;flex-wrap:wrap;gap:.75em;list-style:none;margin:.55em 0;padding:0}
+.sheet-legend i{display:inline-block;width:.95em;height:.72em;margin-right:.25em;border:1px solid #47504b}
+.key-existing{background:#354039}
+.key-demolition{background:#ffe266}
+.key-new{background:#d46b62}
+.sheet-drawing{position:relative;width:var(--drawing-width);max-width:100%}
+.sheet-drawing img{display:block;width:100%;height:auto}
+.sheet-drawing svg{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.sheet-drawing text{text-anchor:middle;font:.115px system-ui,sans-serif;fill:#23332b;paint-order:stroke;stroke:#fff;stroke-width:.038;stroke-linejoin:round}
+.sheet-drawing .sheet-room{font-size:.17px;font-weight:650}
+.sheet-rule,.sheet-cut{fill:none;stroke:#263a30;stroke-width:.013}
+.sheet-cut{stroke:#325e78;stroke-dasharray:.10 .05}
+.sheet-new{fill:#d46b62;stroke:#9d332b;stroke-width:.012}
+.sheet-demolition{fill:#ffe266;stroke:#98711e;stroke-width:.012}
+.sheet-print-frame{position:fixed;right:0;bottom:0;width:1px;height:1px;border:0}
+.plan-print{margin:0}
+@page{size:A3 landscape;margin:10mm}
+@media print{
+  .plan-print .sheet-page{padding:0;width:400mm;break-after:page;print-color-adjust:exact}
+  .plan-print .sheet-page:last-child{break-after:auto}
+  .plan-print .sheet-grid{gap:3mm 4mm}
+  .plan-print .sheet-figure{break-inside:avoid}
+  .plan-print .sheet-figure figcaption{font-size:8pt}
+}
+.sheet-cut-hit{fill:none;stroke:transparent;stroke-width:.15;cursor:pointer}
+.sheet-drawing a:hover .sheet-cut,.sheet-drawing a:focus .sheet-cut{stroke-width:.023}
+.sheet-figure:focus{outline:2px solid #496d87;outline-offset:4px}
+.sheet-page[data-sheet="fassaden"] .sheet-drawing text{font-size:.21px;stroke-width:.065}
+.sheet-page[data-sheet="fassaden"] .sheet-rule{stroke-width:.021}
+@media print{
+ .plan-print .sheet-page[data-sheet="fassaden"] .sheet-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:5mm}
+}
+@media print{
+ .plan-print .sheet-page[data-sheet="fassaden"] .sheet-grid{display:flex;gap:1mm 4mm}
+ .plan-print .sheet-page[data-sheet="fassaden"] .sheet-figure{flex:0 0 48%}
+ .plan-print .sheet-page[data-sheet="fassaden"] .sheet-heading{padding-bottom:2mm}
+ .plan-print .sheet-page[data-sheet="fassaden"] .sheet-meta{margin:1mm 0 2mm}
+ .plan-print .sheet-page[data-sheet="fassaden"] .sheet-figure h3{margin:0}
+}
