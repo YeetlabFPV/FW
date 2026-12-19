@@ -433,7 +433,8 @@ for(const [type,source] of [[gl.VERTEX_SHADER,`
  varying float isOak;
  uniform vec3 center,orthoEye;
  uniform bool perspective,hasLandscape,hasWood;
- uniform sampler2D landscape,woodAtlas;
+ uniform sampler2D landscape,woodAtlas,oakMap,pineMap,linenMap,limeMap,occlusion;
+ uniform bool hasFinish;
  uniform bool detailedLight;
  uniform vec4 floorOccluders[14];
  uniform float floorAngles[14];
@@ -634,9 +635,100 @@ for(const [type,source] of [[gl.VERTEX_SHADER,`
    vec3 aggregate=seed<.46?vec3(.38,.34,.31):seed<.68?vec3(.64,.48,.40):vec3(.94,.89,.82);
    return mix(shade,aggregate*.92,chip);
  }
+ float ambientAt(vec3 p){
+   vec3 v=clamp(p*16.,vec3(.51),vec3(143.49,143.49,39.49));
+   float z=floor(v.z-.5);
+   vec2 uv=v.xy/144.;
+   vec2 a=(vec2(mod(z,8.),floor(z/8.))+uv)/vec2(8.,5.);
+   vec2 b=(vec2(mod(z+1.,8.),floor((z+1.)/8.))+uv)/vec2(8.,5.);
+   return mix(texture2D(occlusion,a).r,texture2D(occlusion,b).r,fract(v.z-.5));
+ }
+ // IMG_0551.MOV, 3.86 and 8.12 s (ceiling), 6.88 s (jamb).
+ float mirrorUV(float x){return 1.-abs(mod(x,2.)-1.);}
+ float ceilingWood(vec2 p){
+   float band=floor(p.y/.685);
+   float u=mirrorUV(p.x/1.68+hash(vec2(band,2.))*4.);
+   float v=fract(p.y/.685);
+   return texture2D(pineMap,vec2(.015+.97*u,.4*mod(band,2.)+.01+.38*v)).r-.502;
+ }
+ float casingWood(float lengthwise,float across){
+   float u=mirrorUV(lengthwise/1.24+fract(isOak+.0001)*4.7);
+   float v=mirrorUV(across/.215);
+   float a=texture2D(pineMap,vec2(.02+.96*min(1.,u*2.),.81+.08*v)).r;
+   float b=texture2D(pineMap,vec2(.02+.96*max(0.,u*2.-1.),.91+.08*v)).r;
+   return mix(a,b,smoothstep(.49,.51,u))-.502;
+ }
+ vec3 walkLight(vec3 base,vec3 n){
+   vec3 eye=normalize(center-world);
+   vec3 win=world.x<4.20?vec3(.19,world.y<2.12?1.37:world.y<5.3?3.79:7.16,1.48):
+    world.y<4.12?vec3(8.41,2.56,1.52):vec3(6.42,8.81,1.37);
+   vec3 delta=win-world;
+   float d=length(delta);
+   vec3 L=delta/max(.001,d);
+   vec2 uv=abs(n.z)>.65?world.xy:vec2(abs(n.x)>.65?world.y:world.x,world.z);
+   float gloss=.042;
+   vec3 tex=vec3(0.);
+   if(hasFinish){
+    if(isOak>.5&&isOak<2.5){
+     base*=1.+ceilingWood(floorPosition.yx)*.94;
+     gloss=.115;
+    }else if(abs(isOak-5.)<.5){
+     base*=1.+ceilingWood(world.xy)*.94;
+    }else if(abs(isOak-32.)<.5||abs(isOak-84.5)<1.){
+     float along=isOak<33.?world.z:isOak<84.5?world.x:world.y;
+     float across=isOak<33.?world.x+world.y:world.z+(isOak<84.5?world.y:world.x);
+     base*=1.+casingWood(along,across)*.86;
+    }else if(abs(isOak-11.)<.5){
+     tex=texture2D(linenMap,uv/.68).rgb-.502;
+     base*=1.+tex.r*.74;
+     gloss=.012;
+    }else if((isOak>7.5&&isOak<9.5)){
+     tex=texture2D(oakMap,(abs(n.z)>.65?uv.yx:uv)/1.4).rgb-.502;
+     base*=1.+tex.r*.45;
+     gloss=.08;
+    }else{
+     tex=texture2D(limeMap,uv/1.65).rgb-.502;
+     base*=1.+tex.r*(abs(isOak-42.)<.5||isOak<-.5?.13:.04);
+     if(isOak>9.5)gloss=.10;
+    }
+   }
+   vec3 tangent=abs(n.x)>.65?vec3(0.,1.,0.):vec3(1.,0.,0.);
+   vec3 N=normalize(n+.38*(tex.g*tangent+tex.b*cross(n,tangent)));
+   float ao=ambientAt(world+n*.142);
+   float facing=max(0.,dot(N,L));
+   float sky=1./(1.+.25*d*d);
+   float shine=pow(max(dot(reflect(-eye,N),L),0.),10.);
+   float edge=pow(max(0.,1.-abs(dot(n,eye))),3.);
+   vec3 illumination=vec3(.868,.863,.854)+vec3(.33,.365,.41)*sky+vec3(.34,.34,.32)*facing/(1.+.07*d*d);
+   illumination+=vec3(.092,.083,.068)*(1.-N.z)*.5;
+   vec3 lit=base*illumination+gloss*(shine+.25*edge)*vec3(.92,.97,1.);
+   lit*=1.-min(.36,ao*.51);
+   if(world.z<.14){
+    float contact=0.;
+    for(int i=0;i<14;i++){
+     vec4 box=floorOccluders[i];
+     vec2 p=world.xy-box.xy;
+     float a=floorAngles[i],c=cos(a),s=sin(a);
+     vec2 q=max(abs(vec2(c*p.x+s*p.y,c*p.y-s*p.x))-box.zw,0.);
+     contact=max(contact,1.-smoothstep(.0,.32,length(q)));
+    }
+    lit*=1.-.22*contact*(1.-smoothstep(.03,.14,world.z));
+   }
+   // Broad daylight passing through the south-facing balcony door.
+   if(world.y>4.2&&world.x>4.4){
+    float travel=8.89-world.y;
+    vec2 pane=vec2(world.x+.27*travel-6.42,world.z+.72*travel-1.10);
+    float soft=.035+.062*travel;
+    vec2 reach=1.-smoothstep(vec2(.54,1.04)-soft,vec2(.54,1.04)+soft,abs(pane));
+    float sun=reach.x*reach.y*max(0.,dot(n,normalize(vec3(.27,1.,.72))));
+    lit+=sun*vec3(.32,.274,.19)*(.35+.65*base)*(1.-ao);
+   }
+   return min(lit,vec3(.86))+.14*(1.-exp(-max(lit-.86,vec3(0.))/.14));
+ }
  vec3 litSurface(vec3 color){
    if(!detailedLight)return color;
    vec3 normal=${derivatives?'normalize(cross(dFdx(world),dFdy(world)))':'vec3(0.,0.,1.)'};
+   if(perspective && world.x>.18 && world.x<8.42 && world.y>.18 && world.y<8.82 && world.z>=0. && world.z<2.41)return walkLight(color,normal);
    vec3 window=vec3(6.45,8.81,1.58);
    if(world.y<4.1)window=vec3(8.41,2.475,1.50);
    if(world.x<3.80)window=vec3(.19,clamp(world.y,1.35,7.16),1.50);
@@ -689,6 +781,17 @@ for(const [type,source] of [[gl.VERTEX_SHADER,`
      gl_FragColor=vec4(texture2D(landscape,uv).rgb*.94+vec3(.035),1.);
      return;
    }
+   if(perspective&&hasFinish&&(abs(isOak-32.)<.5||abs(isOak-84.5)<1.||(isOak>7.5&&isOak<9.5)||(isOak>.5&&isOak<2.5)||abs(isOak-5.)<.5||abs(isOak-11.)<.5)){
+     vec3 base=shade;
+     if(abs(isOak-5.)<.5){
+       float edge=abs(fract(world.y/.137+.5)-.5);
+       float aa=max(.003,${derivatives?'fwidth(world.y)/.137':'.005'});
+       base*=1.21-.14*(1.-smoothstep(.0,.014+aa,edge))*min(1.,.025/aa);
+     }
+
+     gl_FragColor=vec4(litSurface(base),1.);
+     return;
+   }
    if(abs(isOak-32.)<.5||abs(isOak-84.)<.5||abs(isOak-85.)<.5){
      vec2 p=isOak<33.?vec2(world.z,world.x+world.y):isOak<84.5?world.xy:world.yx;
      vec2 cell=floor(p*vec2(2.9,8.));
@@ -739,6 +842,9 @@ for(const [type,source] of [[gl.VERTEX_SHADER,`
      float cloud=sin(p.x*.20+2.*sin(p.y*.17))*sin(p.y*.29+2.*sin(p.x*.18));
      grain=1.+cloud*.15+sin(p.y*.72+sin(p.x*.33)*2.3)*.048;
    }else if(isOak>.5&&isOak<2.5){
+     if(hasFinish){
+       grain=1.+ceilingWood(floorPosition.yx)*.94;
+     }else{
      vec2 p=floorPosition;
      vec2 cell=floor(p*vec2(5.26,1.65));
      vec2 delta=fract(p*vec2(5.26,1.65))-vec2(.20+.60*hash(cell),.25+.50*hash(cell+17.));
@@ -752,13 +858,14 @@ for(const [type,source] of [[gl.VERTEX_SHADER,`
      grain=1.+.10*(noise(p*vec2(35.,2.))-.5)+visibility*(rings*.05+(pores-.5)*.035)
          -knot*(.40*exp(-radius*radius*52.)+.12*bend)*(hasWood?.25:1.);
      if(hasWood)detail=woodDetail(p,isOak>1.5?.135:.19,1.27,8.)*1.1;
+     }
    }
    float low=1.-smoothstep(0.,.31,world.z);
    float high=smoothstep(2.18,2.40,world.z);
    float daylight=exp(-dot((world.xy-vec2(8.4,2.475))*vec2(.52,.68),(world.xy-vec2(8.4,2.475))*vec2(.52,.68)));
    daylight+=.9*exp(-dot((world.xy-vec2(6.42,8.78))*vec2(.55,.58),(world.xy-vec2(6.42,8.78))*vec2(.55,.58)));
    grain*=1.+.135*daylight-(perspective?.085:.047)*low-.041*high;
-   if(world.z<.20){
+   if(!perspective&&world.z<.20){
      float contact=0.;
      for(int i=0;i<14;i++){
        if(i>=4&&!detailedLight)break;
@@ -836,6 +943,76 @@ woodPicture.onload=()=>{
  draw();
 };
 woodPicture.src='Holzmaserung.png';
+// Material maps pack reflectance in red, tangent-space relief in green and blue.
+// CC0 textures from polyhaven.com/a/{oak_veneer_01,rough_linen,white_plaster_02}.
+// The timber atlas contains only wood from the apartment video.
+const filtering=gl.getExtension('EXT_texture_filter_anisotropic');
+const hdReady=gl.getUniformLocation(program,'hasFinish');
+let loadedMaps=0;
+function installFinish(name,file,unit){
+ const pic=new Image();
+ pic.onload=()=>{
+  gl.activeTexture(gl.TEXTURE0+unit);
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,pic);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  if(filtering)gl.texParameterf(gl.TEXTURE_2D,filtering.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(filtering.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  gl.uniform1i(gl.getUniformLocation(program,name),unit);
+  gl.activeTexture(gl.TEXTURE0);
+  if(++loadedMaps===4){gl.uniform1i(hdReady,1);canvas.dataset.hd='bereit';draw();}
+ };
+ pic.src=file+'.jpg';
+}
+[['oakMap','Eiche'],['pineMap','Muldain-Holz'],['linenMap','Leinen'],['limeMap','Kalk']].forEach(([n,f],i)=>installFinish(n,f,i+2));
+// Rasterise the furnished mesh once per layout. Two blur radii approximate
+// light falloff around cabinets, upholstery, reveals and architectural edges.
+const aoMap=gl.createTexture();
+function bakeInterior(mesh){
+ const N=144,Z=40,S=N*N;
+ let a=new Float32Array(S*Z),b=new Float32Array(a.length);
+ for(let i=0;i<mesh.length;i+=21){
+  if(mesh[i+6]===6)continue;
+  const x=mesh[i]*16,y=mesh[i+1]*16,z=mesh[i+2]*16;
+  const u=mesh[i+7]*16-x,v=mesh[i+8]*16-y,w=mesh[i+9]*16-z;
+  const h=mesh[i+14]*16-x,k=mesh[i+15]*16-y,l=mesh[i+16]*16-z;
+  const m=Math.max(1,Math.ceil(1.45*Math.max(Math.abs(u),Math.abs(v),Math.abs(w),Math.abs(h),Math.abs(k),Math.abs(l))));
+  for(let r=0;r<=m;r++)for(let s=0;s<=m-r;s++){
+   const X=Math.floor(x+(u*r+h*s)/m),Y=Math.floor(y+(v*r+k*s)/m),H=Math.floor(z+(w*r+l*s)/m);
+   if(X>=0&&Y>=0&&H>=0&&X<N&&Y<N&&H<Z)a[X+N*Y+H*S]=1;
+  }
+ }
+ function blur(step,len,r){
+  for(let block=0;block<a.length;block+=step*len)for(let j=block;j<block+step;j++){
+   let sum=0;
+   for(let i=0;i<r;i++)sum+=a[j+i*step];
+   for(let i=0;i<len;i++){
+    if(i+r<len)sum+=a[j+(i+r)*step];
+    if(i>r)sum-=a[j+(i-r-1)*step];
+    b[j+i*step]=sum/(2*r+1);
+   }
+  }
+  [a,b]=[b,a];
+ }
+ const pixels=new Uint8Array(a.length);
+ for(const r of [1,1,3,3]){
+  blur(1,N,r);blur(N,N,r);blur(S,Z,r);
+  {
+   for(let z=0;z<Z;z++)for(let y=0;y<N;y++){
+    let off=((z>>3)*N+y)*N*8+(z%8)*N,idx=z*S+y*N;
+    for(let x=0;x<N;x++)pixels[off+x]=Math.min(255,pixels[off+x]+Math.round(a[idx+x]*(r===1?65:115)));
+   }
+  }
+ }
+ gl.activeTexture(gl.TEXTURE6);
+ gl.bindTexture(gl.TEXTURE_2D,aoMap);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,N*8,N*5,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,pixels);
+ for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ gl.uniform1i(gl.getUniformLocation(program,'occlusion'),6);
+ gl.activeTexture(gl.TEXTURE0);
+}
+
 const views={
  'Ganzes Haus':[4.9,4.8,-.72,.38,-.46,16.55,-3,14],
  Wohnung:[4.3,4.55,0,1.08,.60,13.2,0,9],
@@ -850,8 +1027,8 @@ const views={
 };
 const walkStarts={
  Wohnung:[4.74,.50,Math.PI/2],
- Küche:[7.83,2.88,Math.PI],
- Wohnen:[5.16,5.57,Math.PI/5],
+ Küche:[5.72,3.06,-.16],
+ Wohnen:[4.91,5.20,Math.PI/4],
  Bad:[5.76,.57,.12],
  'Zimmer Eingang':[3.29,1.63,Math.PI],
  'Schlafzimmer 1':[3.29,3.54,Math.PI],
@@ -1915,7 +2092,7 @@ function build(){
    strut([x+.076,y,z+.275],[x+.088,y,z+.292],.036,18,charcoal);
    strut([x+.071,y,z+.271],[x+.074,y,z+.274],.027,18,rgb('#e6cf9c'));
  }
- const pine=rgb('#ba895a'),pineTrim=rgb('#a87547'),metal=rgb('#b8b9b1');
+ const pine=rgb('#d9b27c'),pineTrim=rgb('#d2a76c'),metal=rgb('#b8b9b1');
  function detailedBox(box,color,pattern=0){
    const points=corners(box);
    faces.forEach((face,i)=>{
@@ -1926,7 +2103,8 @@ function build(){
  function trimFrame(b){
    const horizontal=b.h<.08;
    const alongX=b.w>b.d;
-   const grain=horizontal?(alongX?84:85):32;
+   // A stable offset per board prevents repeated knots across adjacent jambs.
+   const grain=(horizontal?(alongX?84:85):32)+.32*Math.abs(Math.sin(b.x*37+b.y*23));
    detailedBox(b,pine,grain);
    // Casing projects beyond the jamb on both faces of the wall.
    for(const side of [-1,1]){
@@ -2026,7 +2204,7 @@ function build(){
    const floorBoard=b.name==='Parkett_Laengs'||b.name==='Eichenparkett_Diele';
    const roomLino=floorBoard&&roomFloor==='cementLino'&&b.x<3.9;
    const clayCeiling=ceiling==='clay'?'#e0dace':ceiling==='concrete'?'#aca8a0':'#eeeae2';
-   const color=rgb(b.exteriorColor??finish?.[0]??(b===ceilingBox?(ceiling==='holz'?'#bd9b75':clayCeiling)
+   const color=rgb(b.exteriorColor??finish?.[0]??(b===ceilingBox?(ceiling==='holz'?'#d2b68d':clayCeiling)
      :(roomLino?'#7b8587':splitFront??top?.[0]??materials[b.material])));
    if(finish&&lo===b.y&&hi===b.y+b.d){
      if(b.name==='Pult · Gestell')deskFrame(b);
@@ -2166,9 +2344,24 @@ function build(){
    const inside=b.material==='Aussenwand'?innerWallFaces[b.name.split('_')[0]]:undefined;
    const plaster=inside===undefined?null:rgb(materials.Putz);
    faces.forEach((face,i)=>{
+     const exterior=inside===undefined?undefined:inside%4+2;
+     if(walking&&i===exterior){
+       const bottom=b.z,top=b.z+h,course=houseExterior.course;
+       const start=Math.floor(bottom/course);
+       for(let n=start;n*course<top;n++){
+         const z=Math.max(bottom,n*course),end=Math.min(top,(n+1)*course);
+         const tint=rgb(exteriorTimberAt(z+houseLevels.lowerFloor));
+         for(const index of [0,1,2,0,2,3]){
+           const [x,y,vz]=vertices[face[index]];
+           data.push(x,y,vz===bottom?z:end,...tint,0);
+         }
+       }
+       return;
+     }
      const faceColor=i===inside?plaster:color;
      const shade=[.75,1,.78,.87,.93,.82][i]*(b.name.endsWith('_Griffmulde')?.60:1);
      let pattern=woodFurniture?(i===1?8:9):stone?10:0;
+     if(pattern===0&&(b.material==='Putz'||i===inside))pattern=-1;
      if(top)pattern=top[1];
      if(b.material==='Einbau'&&materials.Einbau===naturalBirch)pattern=i===1?8:98;
      if(kitchenFront&&materials.Insel==='#dfded4')pattern=i===1?8:9;
@@ -2278,14 +2471,13 @@ function build(){
  function drawMuldainExterior(){
    const box=(name,material,x,y,w,d,z,h,finish)=>
      addObject({name,material,x,y,w,d,z,h,exteriorColor:finish},{});
-   const timber='#785d45',railing='#98734c';
+   const {beam:timber,rail:railing,terracePaving:paving}=houseExterior;
    const {houseCorner,outerCorner,southStart,southTip,sideStart,sideTip,deckJoint}=terrace;
-   const paving=['#a09688','#9c9185','#a59a8d'];
    function deck(a,b,c,d){
      const width=Math.max(Math.hypot(b[0]-a[0],b[1]-a[1]),Math.hypot(c[0]-d[0],c[1]-d[1]));
      const depth=Math.max(Math.hypot(d[0]-a[0],d[1]-a[1]),Math.hypot(c[0]-b[0],c[1]-b[1]));
      const first=data.length;
-     box('Sitzplatz Betonplatte','Putz',0,0,width,depth,-.32,.27,'#8f8b83');
+     box('Sitzplatz Betonplatte','Putz',0,0,width,depth,-.32,.27,'#dedbd0');
      for(let row=0;row*.155<depth-.008;row++){
        for(let col=0;col*.24<width-.008;col++){
          const x=col*.24,y=row*.155;
@@ -2306,12 +2498,10 @@ function build(){
    function rail(a,b){
      const dx=b[0]-a[0],dy=b[1]-a[1],length=Math.hypot(dx,dy);
      const first=data.length;
-     box('Geländer Handlauf','Holz',0,-.055,length,.11,.94,.075,railing);
-     box('Geländer Untergurt','Holz',0,-.0425,length,.085,.13,.075,timber);
-     const boards=Math.floor(length/.135);
-     for(let i=0;i<boards;i++){
-       box('Geländer senkrechte Bretter','Holz',(i+.18)*length/boards,-.019,.11,.038,.20,.74,
-         i%4===0?railing:timber);
+     for(const z of [.31,.58,.85])box('Geländer Querlatte','Holz',0,-.043,length,.086,z,.13,railing);
+     const posts=Math.ceil(length/1.65);
+     for(let i=0;i<=posts;i++){
+       box('Geländer Pfosten','Holz',i*length/posts-.052,-.05,.104,.10,0,.98,timber);
      }
      for(let i=first;i<data.length;i+=7){
        const u=data[i],v=data[i+1];
@@ -2323,9 +2513,8 @@ function build(){
    rail(southTip,outerCorner);
    rail(outerCorner,sideTip);
    if(!walking)return;
-   box('Balkon darüber','Holz',.62,8.96,7.36,1.27,2.51,.16,timber);
-   for(let x=.75;x<7.95;x+=.58)box('Balken unter Balkon','Holz',x,8.95,.12,1.25,2.37,.14,timber);
-
+   const balconyMesh=makeExteriorMesh((box,face)=>drawUpperBalcony(box,face,-houseLevels.lowerFloor));
+   for(const vertex of balconyMesh)data.push(vertex);
    for(const vertex of siteMesh())data.push(vertex);
  }
  function drawPiece(b,id){
@@ -2599,6 +2788,7 @@ function build(){
    addObject({name:'Eckblende kurzer Schenkel',material:'Front',x:6.026,y:2.36,z:base,w:.024,d:.07,h:SMS_CASE},undefined);
    cabinetFront(6.05,wallStart-6.05,base,SMS_CASE,false,false);
  }
+ if(walking)bakeInterior(data);
  if(walking||selected==='Draufsicht')drawMuldainExterior();
  if(walking){
    // A distant enclosure keeps the panorama visible through openings and from the terrace.
@@ -2675,6 +2865,7 @@ function build(){
    planCapture.glass=new Float32Array(glass);
    return;
  }
+
  count=data.length/7;
  glassCount=glass.length/7;
  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data.concat(glass)),gl.STATIC_DRAW);
@@ -2802,11 +2993,33 @@ function drawGlass(){
  gl.depthMask(true);
  gl.disable(gl.BLEND);
 }
+let moving=false,moveTimer=0,moveRAF=0,lastFrame=0,frameCost=20,frames=0,moveBudget=2400000;
+function drawMoving(){
+ clearTimeout(moveTimer);
+ moveTimer=setTimeout(()=>{
+  moving=false;lastFrame=frames=0;
+  if(walking)draw();
+ },175);
+ if(moveRAF)return;
+ moveRAF=requestAnimationFrame(now=>{
+  moveRAF=0;
+  if(!walking)return;
+  moving=true;
+  if(lastFrame&&now-lastFrame<160){
+   frameCost=.8*frameCost+.2*(now-lastFrame);
+   if(++frames%15===0){
+    if(frameCost>27)moveBudget=Math.max(950000,moveBudget*.76);
+    else if(frameCost<18)moveBudget=Math.min(4200000,moveBudget*1.18);
+   }
+  }
+  lastFrame=now;draw();
+ });
+}
 function draw(){
  const area=Math.max(1,canvas.clientWidth*canvas.clientHeight);
  const target=highQuality?Math.max(2.5,devicePixelRatio*1.7):devicePixelRatio*1.35;
  const maxSize=renderBufferLimit/Math.max(1,canvas.clientWidth,canvas.clientHeight);
- const ratio=Math.min(target,highQuality?3.5:2.5,Math.sqrt((highQuality?8300000:5000000)/area),maxSize);
+ const ratio=Math.min(target,highQuality?3.5:2.5,Math.sqrt((walking&&moving?moveBudget:highQuality?8300000:5000000)/area),maxSize);
  const width=Math.round(canvas.clientWidth*ratio),height=Math.round(canvas.clientHeight*ratio);
  if(!width||!height)return;
  if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
@@ -2918,7 +3131,7 @@ let returnView='Wohnung';
 function selectWalk(name){
  selected=name;
  const [x,y,yaw]=existingPlan&&name==='Küche'?[6.45,2.08,.88]:lKitchen&&name==='Küche'?(windowL?[6.18,4.8,-1.43]:[7.63,5.24,-1.98]):walkStarts[name];
- center=[x,y,1.60];angle=yaw;elevation=-.07;fieldOfView=1.15;near=0;far=9;
+ center=[x,y,1.60];angle=yaw;elevation=-.17;fieldOfView=1.15;near=0;far=9;
  for(const button of buttons)button.setAttribute('aria-pressed',button.dataset.view===name);
  build();draw();
 }
@@ -4195,7 +4408,7 @@ function turnWalk(dx,dy,locked=false){
  const sensitivity=locked?.0028:.0045;
  angle+=dx*sensitivity;
  elevation=Math.max(-1.42,Math.min(1.42,elevation-dy*sensitivity));
- draw();
+ drawMoving();
 }
 canvas.addEventListener('pointerdown',e=>{
  if(!e.isPrimary||e.button!==0)return;
@@ -4323,7 +4536,7 @@ function canWalk(x,y){
  });
 }
 function walkTick(time){
- const elapsed=Math.min(.032,walkTime?(time-walkTime)/1000:1/60);
+ const elapsed=Math.min(.06,walkTime?(time-walkTime)/1000:1/60);
  const step=1.45*elapsed;
  walkTime=time;
  const directions=new Set(heldSteps.values());
@@ -4340,7 +4553,7 @@ function walkTick(time){
  const [x,y]=center;
  if(canWalk(x+dx,y))center[0]+=dx;
  if(canWalk(center[0],y+dy))center[1]+=dy;
- if(turn||elevation!==oldElevation||x!==center[0]||y!==center[1])draw();
+ if(turn||elevation!==oldElevation||x!==center[0]||y!==center[1])drawMoving();
  walkFrame=requestAnimationFrame(walkTick);
 }
 function holdStep(key,direction){
@@ -4489,6 +4702,6 @@ if(startParams.get('team')==='laden'){
  }
 }
 if(location.hash==='#planunterlagen')syncPlanView();
-if(sheetView.hidden&&startParams.get('modus')==='begehen')setWalking(true);
+if(sheetView.hidden&&startParams.get('modus')==='begehen'){if(!requestedRoom)selected='Wohnen';setWalking(true);}
 }
 </script>

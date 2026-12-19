@@ -7,10 +7,37 @@ const houseLevels=Object.freeze({
 // The carport is recessed below the south terrace; its details follow the photos.
 const carport={left:4.17,right:11.11,back:7.18,front:11.22,floor:-5.80};
 
+const houseExterior={
+ timber:['#65432e','#704b34','#63412d','#795139','#6c4733'],
+ course:.195,beam:'#513421',edge:'#916646',rail:'#6d5340',shutters:'#9c3238',
+ terracePaving:['#a09688','#9c9185','#a59a8d']
+};
+function exteriorTimberAt(z){
+ const index=Math.floor((z-houseLevels.lowerFloor+1e-6)/houseExterior.course);
+ return houseExterior.timber[(index%houseExterior.timber.length+houseExterior.timber.length)%houseExterior.timber.length];
+}
+function drawUpperBalcony(box,face,zOffset=0){
+ const d=houseLevels.depth;
+ const {timber,beam,edge,rail}=houseExterior;
+ const shell=(x,y,z,w,d,h,color)=>box(x,y,z+zOffset,w,d,h,color);
+ shell(.67,d-.02,-.18,7.19,1.36,.18,timber[1]);
+ for(let x=.81;x<7.8;x+=.55)shell(x,d-.14,-.30,.12,1.52,.16,beam);
+ shell(.65,d+1.29,.88,7.25,.13,.085,edge);
+ shell(.65,d+1.31,.12,7.25,.09,.085,beam);
+ for(let x=.72;x<7.81;x+=.112){
+   const y=d+1.33,low=.18,high=.89;
+   const shape=[[x,low],[x+.022,low+.18],[x+.006,low+.37],[x+.025,low+.55],[x+.019,high]];
+   for(let i=1;i<shape.length;i++){
+     const [a,z]=shape[i-1],[b,h]=shape[i];
+     face([[a,y,z+zOffset],[a+.073,y,z+zOffset],[b+.073,y,h+zOffset],[b,y,h+zOffset]],rail);
+   }
+ }
+ for(const x of [.65,7.81])shell(x,d-.04,.08,.085,1.46,.84,beam);
+}
 function drawWholeHouse(box,face){
   const {width:w,depth:d,lowerFloor:base,foundation,ridge,sideRoof}=houseLevels;
-  const wood=['#65432e','#704b34','#63412d','#795139','#6c4733'];
-  const beam='#513421',edge='#916646',board='#6d5340',red='#9c3238',glass='#81949d';
+  const {timber:wood,beam,edge,rail:board,shutters:red,course}=houseExterior;
+  const glass='#81949d';
   const concrete='#b8b1a2',stone=['#756f65','#817b70','#938b7d','#a49d8e'];
   const roof=['#9a5039','#a15337','#ad5d42','#99513c'];
   const overhang=1.03, slope=Math.tan(34.8*Math.PI/180);
@@ -22,19 +49,19 @@ function drawWholeHouse(box,face){
   shell(.08,carport.back,foundation,carport.left-.08,d-.08-carport.back,base-foundation,stone[1]);
   shell(0,0,base-.17,w,d,.19,concrete);
 
-  for(let z=base;z<roofZ(0);z+=.195){
+  for(let z=base;z<roofZ(0);z+=course){
     const h=Math.min(.189,roofZ(0)-z);
-    const color=wood[Math.round((z-base)/.195)%wood.length];
+    const color=wood[Math.round((z-base)/course)%wood.length];
     shell(-.018,0,z,w+.036,d,h,color);
-    if(Math.round((z-base)/.195)%2===0)
+    if(Math.round((z-base)/course)%2===0)
       for(const x of [-.105,w-.12])for(const y of [-.12,d-.105])shell(x,y,z,.225,.225,h,wood[1]);
   }
   // Close both gables with horizontal boards clipped to the roof pitch.
-  for(let z=roofZ(0);z<ridge;z+=.195){
-    const h=Math.min(.195,ridge-z),inset=(z-roofZ(0))/slope;
+  for(let z=roofZ(0);z<ridge;z+=course){
+    const h=Math.min(course,ridge-z),inset=(z-roofZ(0))/slope;
     const topInset=(z+h-roofZ(0))/slope;
     for(const y of [0,d]){
-      panel([inset,y,z],[w-inset,y,z],[w-topInset,y,z+h],[topInset,y,z+h],wood[Math.round(z/.195)%wood.length]);
+      panel([inset,y,z],[w-inset,y,z],[w-topInset,y,z+h],[topInset,y,z+h],wood[Math.round(z/course)%wood.length]);
     }
   }
 
@@ -94,20 +121,7 @@ function drawWholeHouse(box,face){
   }
   shell(w/2-.047,-.94,ridge,.094,d+2.33,.076,roof[2]);
 
-  // Balcony with exposed joists and a repeated pierced timber balustrade.
-  shell(.67,d-.02,-.18,7.19,1.36,.18,wood[1]);
-  for(let x=.81;x<7.8;x+=.55)shell(x,d-.14,-.30,.12,1.52,.16,beam);
-  shell(.65,d+1.29,.88,7.25,.13,.085,edge);
-  shell(.65,d+1.31,.12,7.25,.09,.085,beam);
-  for(let x=.72;x<7.81;x+=.112){
-    const y=d+1.33,low=.18,high=.89;
-    const shape=[[x,low],[x+.022,low+.18],[x+.006,low+.37],[x+.025,low+.55],[x+.019,high]];
-    for(let i=1;i<shape.length;i++){
-      const [a,z]=shape[i-1],[b,h]=shape[i];
-      panel([a,y,z],[a+.073,y,z],[b+.073,y,h],[b,y,h],board);
-    }
-  }
-  for(const x of [.65,7.81])shell(x,d-.04,.08,.085,1.46,.84,beam);
+  drawUpperBalcony(box,face);
 
   const {left:patioX,right,back,front,floor}=carport;
   const patioW=right-patioX,patioD=front-d+.06,carportDepth=front-back;
